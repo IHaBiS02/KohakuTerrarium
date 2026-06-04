@@ -188,6 +188,26 @@ const zhCNSidebar = [
   { text: "开发", items: sidebarStructure.dev },
 ]
 
+const koKRSidebar = [
+  { text: "개요", items: sidebarStructure.overview },
+  { text: "튜토리얼", items: sidebarStructure.tutorials },
+  { text: "가이드", items: sidebarStructure.guides },
+  {
+    text: "핵심 개념",
+    items: [
+      ...sidebarStructure.conceptsRoot,
+      { text: "기초", items: sidebarStructure.conceptsFoundations },
+      { text: "모듈", items: sidebarStructure.conceptsModules },
+      { text: "멀티 에이전트", items: sidebarStructure.conceptsMultiAgent },
+      { text: "Python 네이티브", items: sidebarStructure.conceptsPythonNative },
+      ...sidebarStructure.conceptsTail,
+      { text: "구현 노트", items: sidebarStructure.conceptsImplNotes },
+    ],
+  },
+  { text: "레퍼런스", items: sidebarStructure.reference },
+  { text: "개발", items: sidebarStructure.dev },
+]
+
 // ---------------------------------------------------------------------------
 // Home-page cards (shared layout, per-locale strings)
 // ---------------------------------------------------------------------------
@@ -327,6 +347,51 @@ const zhCNHomeCards = [
   },
 ]
 
+const koKRHomeCards = [
+  {
+    title: "에이전트란 무엇인가?",
+    description:
+      "컨트롤러·입력·트리거·도구·서브에이전트·출력으로 이루어진 6모듈 크리처를, 챗봇에서 출발해 네 단계에 걸쳐 도출한다.",
+    to: "/docs/concepts/foundations/what-is-an-agent",
+  },
+  {
+    title: "첫 크리처 튜토리얼",
+    description:
+      "크리처 설정을 작성하고 CLI / TUI / 웹 모드로 실행한 뒤, 프롬프트와 도구를 커스터마이즈한다.",
+    to: "/docs/tutorials/first-creature",
+  },
+  {
+    title: "첫 테라리움 튜토리얼",
+    description:
+      "두 크리처를 채널과 output_wiring으로 연결한 다음, root를 추가해 단일 대화 인터페이스를 얻는다.",
+    to: "/docs/tutorials/first-terrarium",
+  },
+  {
+    title: "테라리움 가이드",
+    description:
+      "채널 vs. 출력 와이어링, 특권 노드, 핫플러그, 관찰 — Terrarium 런타임 엔진의 실전 사용법.",
+    to: "/docs/guides/terrariums",
+  },
+  {
+    title: "Studio 가이드",
+    description:
+      "Studio 클래스로 catalog, identity, 활성 세션, 저장된 세션, attach 정책, 에디터 워크플로를 관리한다.",
+    to: "/docs/guides/studio",
+  },
+  {
+    title: "설정 레퍼런스",
+    description:
+      "크리처, 테라리움, LLM 프로필, MCP 서버, 컴팩션, 플러그인, 출력 와이어링의 모든 필드.",
+    to: "/docs/reference/configuration",
+  },
+  {
+    title: "ROADMAP",
+    description:
+      "1.0.x에서 출시된 내용과 테라리움·UI·메모리·통합 측면에서 아직 탐색 중인 방향.",
+    href: "https://github.com/Kohaku-Lab/KohakuTerrarium/blob/main/ROADMAP.md",
+  },
+]
+
 // ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
@@ -447,6 +512,41 @@ export default {
         cards: zhCNHomeCards,
       },
       sidebar: zhCNSidebar,
+    },
+    "ko-KR": {
+      label: "한국어",
+      docsSubdir: "ko-KR",
+      homePage: "README.md",
+      ui: "ko",
+      site: {
+        title: "KohakuTerrarium",
+        description:
+          "자기주도형 에이전트 시스템을 구축하기 위한 범용 프레임워크. 크리처, 서브에이전트, 테라리움, 도구, 트리거, 채널, 플러그인, 메모리, I/O가 하나의 기반을 공유합니다.",
+        editBaseUrl:
+          "https://github.com/Kohaku-Lab/KohakuTerrarium/edit/main/docs/ko-KR/",
+        favicon: "./docs-assets/favicon.png",
+      },
+      home: {
+        kicker: "프레임워크는 또 하나의 에이전트가 아니라, 에이전트를 만들기 위한 것",
+        title: "KohakuTerrarium 문서",
+        description:
+          "크리처는 채널과 출력 와이어링을 통해 수평적으로 테라리움을 이루고, 서브에이전트를 통해 수직적으로 분해되며, compose 대수를 통해 Python에 네이티브로 임베드됩니다. 문서는 개념 모델, 실전 가이드, 전체 설정 / API 레퍼런스, 그리고 실행 가능한 튜토리얼을 다룹니다.",
+        actions: [
+          { text: "시작하기", to: "/docs/guides/getting-started" },
+          {
+            text: "GitHub",
+            href: "https://github.com/Kohaku-Lab/KohakuTerrarium",
+            variant: "secondary",
+          },
+          {
+            text: "kt-biome (쇼케이스 팩)",
+            href: "https://github.com/Kohaku-Lab/kt-biome",
+            variant: "secondary",
+          },
+        ],
+        cards: koKRHomeCards,
+      },
+      sidebar: koKRSidebar,
     },
   },
 }
