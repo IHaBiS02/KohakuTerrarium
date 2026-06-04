@@ -1,37 +1,37 @@
 ---
-title: Getting started
-summary: Install KohakuTerrarium, install the kt-biome showcase pack, and run a working agent in a few minutes.
+title: 시작하기
+summary: KohakuTerrarium을 설치하고, kt-biome 쇼케이스 팩을 설치한 뒤, 몇 분 만에 동작하는 에이전트를 실행합니다.
 tags:
   - guides
   - install
   - getting-started
 ---
 
-# Getting Started
+# 시작하기
 
-For readers who have never run KohakuTerrarium before and want a working agent on their machine in a few minutes.
+KohakuTerrarium을 한 번도 실행해 본 적 없고, 몇 분 안에 자기 컴퓨터에서 동작하는 에이전트를 띄워 보고 싶은 독자를 위한 문서입니다.
 
-KohakuTerrarium ships a core framework plus an install path for reusable creature/plugin packs. The official pack, `kt-biome`, gives you a ready-to-use SWE agent, a reviewer, a researcher, and a few terrariums. You don't have to write anything to try it.
+KohakuTerrarium은 코어 프레임워크와 함께, 재사용 가능한 크리처/플러그인 팩을 설치하는 경로를 제공합니다. 공식 팩인 `kt-biome`은 바로 쓸 수 있는 SWE 에이전트, 리뷰어, 리서처, 그리고 몇 가지 테라리움을 제공합니다. 직접 무언가를 작성하지 않고도 시험해 볼 수 있습니다.
 
-Concept primer: [what is a creature](../concepts/foundations/what-is-an-agent.md), [why this framework](../concepts/foundations/why-kohakuterrarium.md).
+개념 입문: [크리처란 무엇인가](../concepts/foundations/what-is-an-agent.md), [왜 이 프레임워크인가](../concepts/foundations/why-kohakuterrarium.md).
 
-## 1. Install
+## 1. 설치
 
-### From PyPI (recommended)
+### PyPI에서 (권장)
 
 ```bash
 pip install kohakuterrarium
-# or, with optional browser/demo/heavy-embedding deps
+# 또는, 선택적 브라우저/데모/대용량 임베딩 의존성과 함께
 pip install "kohakuterrarium[full]"
 ```
 
-This gives you the `kt` command. Verify:
+이렇게 하면 `kt` 명령을 사용할 수 있습니다. 확인:
 
 ```bash
 kt --version
 ```
 
-### From source (for development)
+### 소스에서 (개발용)
 
 ```bash
 git clone https://github.com/Kohaku-Lab/KohakuTerrarium.git
@@ -39,98 +39,98 @@ cd KohakuTerrarium
 uv pip install -e ".[dev]"
 ```
 
-If you want `kt web` or `kt app` to serve the frontend, build it once:
+`kt web`이나 `kt app`으로 프론트엔드를 서빙하려면, 한 번 빌드해 두세요:
 
 ```bash
 npm install --prefix src/kohakuterrarium-frontend
 npm run build --prefix src/kohakuterrarium-frontend
 ```
 
-Without the build step, `kt web` prints a message and `kt app` fails to open.
+빌드 단계를 거치지 않으면 `kt web`은 안내 메시지를 출력하고, `kt app`은 열리지 않습니다.
 
-## 2. Install the default creature pack
+## 2. 기본 크리처 팩 설치
 
-`kt-biome` contains the OOTB creatures (`swe`, `reviewer`, `researcher`, `ops`, `creative`, `general`, `root`) and a few terrariums.
+`kt-biome`에는 즉시 사용 가능한 크리처(`swe`, `reviewer`, `researcher`, `ops`, `creative`, `general`, `root`)와 몇 가지 테라리움이 들어 있습니다.
 
 ```bash
 kt install https://github.com/Kohaku-Lab/kt-biome.git
 kt list
 ```
 
-Installed packages live at `~/.kohakuterrarium/packages/<name>/` and are referenced with the `@<package>/path` syntax.
+설치된 패키지는 `~/.kohakuterrarium/packages/<name>/`에 위치하며, `@<package>/path` 문법으로 참조합니다.
 
-## 3. Authenticate a model provider
+## 3. 모델 프로바이더 인증
 
-Pick one:
+하나를 고르세요:
 
-**Codex (ChatGPT subscription, no API key)**
+**Codex (ChatGPT 구독, API 키 불필요)**
 ```bash
 kt login codex
 kt model default gpt-5.4
 ```
 
-A browser window opens; finish the device-code flow; tokens land in `~/.kohakuterrarium/codex-auth.json`.
+브라우저 창이 열립니다. 디바이스 코드 플로를 완료하면, 토큰이 `~/.kohakuterrarium/codex-auth.json`에 저장됩니다.
 
-**OpenAI-compatible provider (API key)**
+**OpenAI 호환 프로바이더 (API 키)**
 ```bash
-kt config key set openai          # prompts for key
-kt config llm add                 # interactive preset builder
+kt config key set openai          # 키 입력을 요청함
+kt config llm add                 # 대화형 프리셋 빌더
 kt model default <preset-name>
 ```
 
-**Other providers**: `anthropic`, `openrouter`, `gemini`, etc. are built-in backends. See `kt config provider list` and [Configuration](configuration.md) for details.
+**기타 프로바이더**: `anthropic`, `openrouter`, `gemini` 등이 내장 백엔드로 제공됩니다. 자세한 내용은 `kt config provider list`와 [설정](configuration.md)을 참고하세요.
 
-## 4. Run a creature
+## 4. 크리처 실행
 
 ```bash
 kt run @kt-biome/creatures/swe --mode cli
 ```
 
-You land in an interactive prompt with the SWE agent. Type a request; it uses shell, file, and editing tools in the current working directory. Ctrl+C interrupts a running turn; when idle, press Ctrl+C twice (or Ctrl+D / `/exit`) to exit cleanly and print a resume hint.
+SWE 에이전트와 함께 대화형 프롬프트로 진입합니다. 요청을 입력하면, 현재 작업 디렉터리에서 셸·파일·편집 도구를 사용합니다. Ctrl+C는 실행 중인 턴을 중단합니다. 유휴 상태일 때 Ctrl+C를 두 번 누르면(또는 Ctrl+D / `/exit`) 깔끔하게 종료하면서 재개 힌트를 출력합니다.
 
-Modes:
+모드:
 
-- `cli` — Rich inline (default on TTY)
-- `tui` — Full-screen Textual app
-- `plain` — Bare stdout/stdin, for piping or CI
+- `cli` — Rich 인라인 (TTY에서 기본값)
+- `tui` — 전체 화면 Textual 앱
+- `plain` — 순수 stdout/stdin, 파이핑이나 CI용
 
-Override the model for one run:
+한 번의 실행에 대해서만 모델을 재정의:
 
 ```bash
 kt run @kt-biome/creatures/swe --llm claude-opus-4.7
 ```
 
-## 5. Resume
+## 5. 재개
 
-Sessions auto-save to `~/.kohakuterrarium/sessions/*.kohakutr` (unless you pass `--no-session`). Restart any past session:
+세션은 `~/.kohakuterrarium/sessions/*.kohakutr`에 자동 저장됩니다(`--no-session`을 전달하지 않는 한). 지난 세션을 다시 시작:
 
 ```bash
-kt resume --last                # most recent
-kt resume                       # interactive picker
-kt resume swe_20240101_1234     # by name prefix
+kt resume --last                # 가장 최근
+kt resume                       # 대화형 선택기
+kt resume swe_20240101_1234     # 이름 접두사로
 ```
 
-The agent rebuilds from the saved config, replays conversation, re-registers resumable triggers, and restores scratchpad and channel history. See [Sessions](sessions.md) for the full persistence model.
+에이전트는 저장된 설정으로부터 재구성되고, 대화를 다시 재생하며, 재개 가능한 트리거를 다시 등록하고, 스크래치패드와 채널 기록을 복원합니다. 전체 영속성 모델은 [세션](sessions.md)을 참고하세요.
 
-## 6. Search session history (hint)
+## 6. 세션 기록 검색 (힌트)
 
-Because sessions are stored operationally, you can search them like a small local knowledge base:
+세션이 운영 데이터로 저장되기 때문에, 작은 로컬 지식 베이스처럼 검색할 수 있습니다:
 
 ```bash
 kt embedding ~/.kohakuterrarium/sessions/<name>.kohakutr
 kt search <name> "auth bug"
 ```
 
-Full walk-through: [Memory](memory.md).
+전체 안내: [메모리](memory.md).
 
-## 7. Open the web UI or desktop app
+## 7. 웹 UI 또는 데스크톱 앱 열기
 
 ```bash
-kt web           # local web server at http://127.0.0.1:8001
-kt app           # native desktop window (requires pywebview)
+kt web           # http://127.0.0.1:8001 의 로컬 웹 서버
+kt app           # 네이티브 데스크톱 창 (pywebview 필요)
 ```
 
-For a daemon that outlives your terminal:
+터미널보다 오래 살아남는 데몬이 필요하다면:
 
 ```bash
 kt serve start
@@ -139,19 +139,19 @@ kt serve logs --follow
 kt serve stop
 ```
 
-See [Serving](serving.md) for when each surface is appropriate.
+각 표면이 언제 적절한지는 [서빙](serving.md)을 참고하세요.
 
-## Troubleshooting
+## 문제 해결
 
-- **`kt login codex` doesn't open a browser.** Copy the URL the CLI prints and paste it into a browser manually. If the callback port is busy, free it before re-running.
-- **`kt web` serves nothing / 404s on `/`.** The frontend isn't built. Run `npm install --prefix src/kohakuterrarium-frontend && npm run build --prefix src/kohakuterrarium-frontend`. PyPI installs ship the built assets already.
-- **`Permission denied` writing to `~/.kohakuterrarium/`.** The framework creates that directory on first run. If it already exists but is owned by another user (common after `sudo pip install`), fix ownership: `chown -R $USER ~/.kohakuterrarium`.
-- **`kt run` says "no model set".** You skipped step 3. Run `kt model default <name>` or pass `--llm <name>`.
-- **`ModuleNotFoundError: pywebview`.** `pywebview` is part of the core PyPI dependencies. Reinstall/upgrade `kohakuterrarium` if it is missing, or use `kt web`.
+- **`kt login codex`가 브라우저를 열지 않음.** CLI가 출력한 URL을 복사해 브라우저에 직접 붙여 넣으세요. 콜백 포트가 사용 중이면, 다시 실행하기 전에 해당 포트를 비우세요.
+- **`kt web`이 아무것도 서빙하지 않음 / `/`에서 404.** 프론트엔드가 빌드되지 않았습니다. `npm install --prefix src/kohakuterrarium-frontend && npm run build --prefix src/kohakuterrarium-frontend`를 실행하세요. PyPI 설치본에는 이미 빌드된 에셋이 포함되어 있습니다.
+- **`~/.kohakuterrarium/`에 쓰는 중 `Permission denied`.** 프레임워크는 첫 실행 시 해당 디렉터리를 만듭니다. 이미 존재하지만 다른 사용자 소유라면(`sudo pip install` 이후 흔함), 소유권을 고치세요: `chown -R $USER ~/.kohakuterrarium`.
+- **`kt run`이 "no model set"이라고 함.** 3단계를 건너뛰었습니다. `kt model default <name>`을 실행하거나 `--llm <name>`을 전달하세요.
+- **`ModuleNotFoundError: pywebview`.** `pywebview`는 코어 PyPI 의존성의 일부입니다. 누락되었다면 `kohakuterrarium`을 재설치/업그레이드하거나, `kt web`을 사용하세요.
 
-## See also
+## 함께 보기
 
-- [Creatures](creatures.md) for how to inherit from or customize the OOTB agents.
-- [Sessions](sessions.md) for resume semantics and compaction.
-- [Serving](serving.md) to decide between `kt web`, `kt app`, and `kt serve`.
-- [Reference / CLI](../reference/cli.md) for every command and flag.
+- [크리처](creatures.md) — 즉시 사용 가능한 에이전트를 상속하거나 커스터마이즈하는 방법.
+- [세션](sessions.md) — 재개 의미론과 컴팩션.
+- [서빙](serving.md) — `kt web`, `kt app`, `kt serve` 중 무엇을 쓸지 결정.
+- [레퍼런스 / CLI](../reference/cli.md) — 모든 명령과 플래그.

@@ -1,71 +1,71 @@
-# Splitting tabs side-by-side
+# 탭을 나란히 분할하기
 
-The desktop dashboard's main area can be split into multiple
-**tab-groups**, VSCode-style. Each group is a full tab strip with its
-own active tab, and groups can host *any* kind of tab — so you can put
-a chat next to a code editor next to the dashboard, all visible at once.
+데스크톱 대시보드의 메인 영역은 VSCode 스타일로 여러 개의
+**탭 그룹(tab-group)** 으로 분할할 수 있습니다. 각 그룹은 자체 활성 탭을
+가진 완전한 탭 스트립이며, 그룹은 *어떤* 종류의 탭이든 호스팅할 수
+있습니다 — 따라서 채팅, 코드 에디터, 대시보드를 한꺼번에 나란히 둘 수
+있습니다.
 
-Splitting is **always available** — there is no flag or toggle. If you
-never split, you see exactly one group with one tab strip (identical to
-before this feature), but the gestures below are live the whole time.
+분할은 **항상 사용 가능합니다** — 플래그나 토글이 없습니다. 한 번도
+분할하지 않으면 탭 스트립이 하나인 그룹 하나만 보이지만(이 기능 이전과
+동일), 아래의 제스처는 그 동안 내내 활성 상태입니다.
 
-> Splitting applies to the desktop / wide layout. On the compact
-> (mobile) shell tabs stay a single strip.
+> 분할은 데스크톱 / 넓은 레이아웃에 적용됩니다. 컴팩트(모바일) 셸에서는
+> 탭이 단일 스트립으로 유지됩니다.
 
-## Splitting a group
+## 그룹 분할하기
 
-- **Drag a tab to the edge of any group's body** — the *left / right /
-  top / bottom* 25 % edge zone — and that group splits in the
-  corresponding direction, with the dragged tab landing in the new
-  sibling group. A drop-zone tint shows where the split will land.
-- **Keyboard:** `Ctrl+\` splits the focused group horizontally (new
-  group on the right); `Ctrl+Alt+\` splits it vertically (new group on
-  the bottom).
+- **탭을 어느 그룹의 본문 가장자리로 드래그** 하세요 — *왼쪽 / 오른쪽 /
+  위쪽 / 아래쪽* 25 % 가장자리 영역으로 — 그러면 그 그룹이 해당 방향으로
+  분할되고, 드래그한 탭이 새로 생긴 형제 그룹에 안착합니다. 드롭 영역
+  색조가 분할이 어디에 안착할지 보여 줍니다.
+- **키보드:** `Ctrl+\`는 포커스된 그룹을 수평으로 분할하고(새 그룹은
+  오른쪽); `Ctrl+Alt+\`는 수직으로 분할합니다(새 그룹은 아래쪽).
 
-The focused group is outlined; click anywhere in a group to focus it.
-New tabs (the `+` menu, or opening a creature / session) open into the
-focused group.
+포커스된 그룹은 윤곽선으로 표시됩니다. 그룹 안 아무 곳이나 클릭하면 그
+그룹에 포커스가 갑니다. 새 탭(`+` 메뉴, 또는 크리처 / 세션 열기)은
+포커스된 그룹에 열립니다.
 
-## Moving tabs between groups
+## 그룹 간 탭 이동
 
-- Drag a tab onto **another group's tab strip**, or the **center** of
-  another group's body, to move it into that group.
-- Drag a tab **within its own strip** to reorder it.
+- 탭을 **다른 그룹의 탭 스트립**, 또는 다른 그룹 본문의 **중앙** 으로
+  드래그하면 그 그룹으로 이동합니다.
+- 탭을 **자기 스트립 안에서** 드래그하면 순서가 바뀝니다.
 
-When a group loses its last tab it collapses automatically and its
-sibling expands to fill the space.
+그룹이 마지막 탭을 잃으면 자동으로 접히고, 형제 그룹이 그 공간을 채우도록
+확장됩니다.
 
-## Resizing
+## 크기 조정
 
-Drag the divider between two groups to change their split ratio. The
-ratio is clamped so neither side drops below 10 %.
+두 그룹 사이의 구분선을 드래그하여 분할 비율을 바꿉니다. 비율은 어느
+쪽도 10 % 아래로 내려가지 않도록 제한됩니다.
 
-## Closing
+## 닫기
 
-- Close a tab with its `×` (or middle-click). If that empties a group,
-  the group collapses.
-- `Ctrl+Shift+W` closes the whole focused group (only when more than
-  one group exists — you can never end up with zero groups). The
-  dashboard is never closed; if it lived in the closed group it
-  relocates to a surviving group.
+- `×`(또는 가운데 클릭)로 탭을 닫습니다. 이로 인해 그룹이 비면, 그룹이
+  접힙니다.
+- `Ctrl+Shift+W`는 포커스된 그룹 전체를 닫습니다(그룹이 둘 이상 존재할
+  때만 — 그룹이 0개가 되는 일은 절대 없습니다). 대시보드는 결코 닫히지
+  않습니다. 닫힌 그룹 안에 있었다면 살아남은 그룹으로 옮겨 갑니다.
 
-## Keyboard shortcuts
+## 키보드 단축키
 
-| Key | Action |
+| 키 | 동작 |
 | --- | --- |
-| `Ctrl+\` | Split the focused group horizontally (new group on the right). |
-| `Ctrl+Alt+\` | Split the focused group vertically (new group on the bottom). |
-| `Ctrl+Shift+W` | Close the focused group (when more than one exists). |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Cycle focus to the next / previous group in tree order. |
-| `Ctrl+1` … `Ctrl+9` | Focus the Nth group in tree order. |
+| `Ctrl+\` | 포커스된 그룹을 수평으로 분할합니다(새 그룹은 오른쪽). |
+| `Ctrl+Alt+\` | 포커스된 그룹을 수직으로 분할합니다(새 그룹은 아래쪽). |
+| `Ctrl+Shift+W` | 포커스된 그룹을 닫습니다(둘 이상 존재할 때). |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | 트리 순서에서 다음 / 이전 그룹으로 포커스를 순환합니다. |
+| `Ctrl+1` … `Ctrl+9` | 트리 순서에서 N번째 그룹에 포커스합니다. |
 
-These macro-level shortcuts yield to a focused **chat** tab, which binds
-the same keys for its own internal [multi-chat groups](multi-chat.md).
-To split a chat tab out into its own group, drag its tab to an edge.
+이 매크로 수준 단축키는 포커스된 **채팅** 탭에 양보합니다. 채팅 탭은
+자체 내부 [멀티 채팅 그룹](multi-chat.md)을 위해 동일한 키를
+바인딩합니다. 채팅 탭을 자기 자신만의 그룹으로 분할해 내려면, 그 탭을
+가장자리로 드래그하세요.
 
-## Persistence
+## 영속성
 
-Your tab-group layout is saved per browser (localStorage) and restored
-on the next visit — including which groups exist, their split ratios,
-and which tab is active in each. Layout is intentionally not part of the
-URL; bookmark the route, not the arrangement.
+탭 그룹 레이아웃은 브라우저별로 저장되고(localStorage) 다음 방문 시
+복원됩니다 — 어떤 그룹이 존재하는지, 그들의 분할 비율, 각 그룹에서 어떤
+탭이 활성인지를 포함해서요. 레이아웃은 의도적으로 URL의 일부가 아닙니다.
+배열이 아니라 라우트를 북마크하세요.

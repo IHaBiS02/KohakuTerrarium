@@ -1,65 +1,65 @@
 ---
-title: Guides
-summary: Task-oriented how-tos for authoring creatures, composing them, and shipping agents.
+title: 가이드
+summary: 크리처를 작성하고, 조합하고, 에이전트를 배포하기 위한 작업 중심 안내.
 tags:
   - guides
   - overview
 ---
 
-# Guides
+# 가이드
 
-Task-oriented docs for people running, building with, and extending KohakuTerrarium.
+KohakuTerrarium을 운영하고, 이를 기반으로 무언가를 만들고, 확장하는 사람들을 위한 작업 중심 문서입니다.
 
-If you want the mental model, go to [Concepts](../concepts/README.md).
-If you want exact fields, flags, or signatures, go to [Reference](../reference/README.md).
-If you want a guided first walk-through, go to [Tutorials](../tutorials/README.md).
+멘탈 모델을 원한다면 [개념](../concepts/README.md)으로 가세요.
+정확한 필드, 플래그, 시그니처를 원한다면 [레퍼런스](../reference/README.md)로 가세요.
+안내를 따라가는 첫 둘러보기를 원한다면 [튜토리얼](../tutorials/README.md)로 가세요.
 
-## Start here
+## 여기서 시작
 
-- [Getting Started](getting-started.md) — install, authenticate, run your first creature, resume, and open the web UI.
-- [Creatures](creatures.md) — anatomy, inheritance, prompt files, tool/subagent wiring, packaging.
-- [Terrariums](terrariums.md) — the runtime engine for solo and multi-creature graphs.
-- [Studio](studio.md) — the management layer for catalog, identity, sessions, persistence, attach, and editors.
-- [Sessions](sessions.md) — `.kohakutr` files, resume, compaction.
+- [시작하기](getting-started.md) — 설치, 인증, 첫 크리처(creature) 실행, 재개, 그리고 웹 UI 열기.
+- [크리처](creatures.md) — 구조, 상속, 프롬프트 파일, 도구/서브에이전트 와이어링, 패키징.
+- [테라리움](terrariums.md) — 단일 및 멀티 크리처 그래프를 위한 런타임 엔진.
+- [Studio](studio.md) — 카탈로그, 아이덴티티, 세션, 영속성, attach, 에디터를 위한 관리 계층.
+- [세션](sessions.md) — `.kohakutr` 파일, 재개, 컴팩션.
 
-## Build and configure
+## 빌드 및 설정
 
-- [Configuration](configuration.md) — task-oriented "how do I configure X" recipes.
-- [Creatures](creatures.md) — authoring standalone agents.
-- [Plugins](plugins.md) — prompt and lifecycle plugins.
-- [Sub-agents](sub-agents.md) — builtin and inline specialists, runtime budget plugins, and auto-compaction.
-- [Custom Modules](custom-modules.md) — writing tools, inputs, outputs, triggers, sub-agents.
-- [MCP](mcp.md) — registering MCP servers per-agent or globally.
-- [Packages](packages.md) — `kohaku.yaml` manifests, install modes, publishing.
+- [설정](configuration.md) — 작업 중심의 "X는 어떻게 설정하나요" 레시피.
+- [크리처](creatures.md) — 독립 실행형 에이전트 작성하기.
+- [플러그인](plugins.md) — 프롬프트 및 수명 주기 플러그인.
+- [서브에이전트](sub-agents.md) — 내장 및 인라인 전문 에이전트, 런타임 예산 플러그인, 자동 컴팩션.
+- [커스텀 모듈](custom-modules.md) — 도구, 입력, 출력, 트리거, 서브에이전트 작성하기.
+- [MCP](mcp.md) — 에이전트별 또는 전역으로 MCP 서버 등록하기.
+- [패키지](packages.md) — `kohaku.yaml` 매니페스트, 설치 모드, 배포.
 
-## Multi-agent and composition
+## 멀티 에이전트 및 컴포지션
 
-- [Terrariums](terrariums.md) — channels, privileged nodes, hot-plug, observers, and the `Terrarium` runtime class.
-- [Studio](studio.md) — manage running sessions and saved state through the `Studio` class.
-- [Composition](composition.md) — `>>`, `&`, `|`, `*` pipelines from Python.
-- [Programmatic Usage](programmatic-usage.md) — embedding `Terrarium`, `Studio`, `Creature`, and lower-level `Agent` objects.
+- [테라리움](terrariums.md) — 채널, 특권 노드, 핫플러그, 옵저버, 그리고 `Terrarium` 런타임 클래스.
+- [Studio](studio.md) — `Studio` 클래스를 통해 실행 중인 세션과 저장된 상태 관리하기.
+- [컴포지션](composition.md) — Python에서의 `>>`, `&`, `|`, `*` 파이프라인.
+- [프로그래밍 방식 사용](programmatic-usage.md) — `Terrarium`, `Studio`, `Creature`, 그리고 더 저수준의 `Agent` 객체 임베딩하기.
 
-## Persist and search
+## 영속화 및 검색
 
-- [Sessions](sessions.md) — persistence model and resume.
-- [Memory](memory.md) — embedding providers, FTS and vector search, `search_memory` tool.
+- [세션](sessions.md) — 영속성 모델과 재개.
+- [메모리](memory.md) — 임베딩 프로바이더, FTS 및 벡터 검색, `search_memory` 도구.
 
-## Run it somewhere
+## 어딘가에서 실행하기
 
-- [Serving](serving.md) — `kt web`, `kt app`, the `kt serve` daemon.
-- [Laboratory](laboratory.md) — multi-node deployments: `kt serve --mode lab-host` + `kt lab-client`, per-worker credentials, multi-node terrariums, cluster resume.
-- [Deployment — Docker](deployment-docker.md) — three compose recipes (AIO, host + workers, distributed) using the official GHCR images.
-- [Deployment — systemd](deployment-systemd.md) — install as a hardened systemd service via `kt service install`.
-- [Deployment — reverse proxy](deployment-reverse-proxy.md) — nginx and Cloudflare Tunnel patterns for TLS termination.
-- [App update](app-update.md) — how the desktop app self-updates via its managed venv (no installer re-download).
-- [Frontend Layout](frontend-layout.md) — web dashboard panels and presets.
+- [서빙](serving.md) — `kt web`, `kt app`, `kt serve` 데몬.
+- [Laboratory](laboratory.md) — 멀티 노드 배포: `kt serve --mode lab-host` + `kt lab-client`, 워커별 자격 증명, 멀티 노드 테라리움, 클러스터 재개.
+- [배포 — Docker](deployment-docker.md) — 공식 GHCR 이미지를 사용하는 세 가지 compose 레시피(AIO, 호스트 + 워커, 분산).
+- [배포 — systemd](deployment-systemd.md) — `kt service install`을 통해 강화된 systemd 서비스로 설치하기.
+- [배포 — 리버스 프록시](deployment-reverse-proxy.md) — TLS 종료를 위한 nginx 및 Cloudflare Tunnel 패턴.
+- [앱 업데이트](app-update.md) — 데스크톱 앱이 관리되는 venv를 통해 스스로 업데이트하는 방식(인스톨러 재다운로드 없음).
+- [프론트엔드 레이아웃](frontend-layout.md) — 웹 대시보드 패널과 프리셋.
 
-## Learn from code
+## 코드에서 배우기
 
-- [Examples](examples.md) — what every folder under `examples/` demonstrates.
+- [예제](examples.md) — `examples/` 아래 각 폴더가 무엇을 보여 주는지.
 
-## See also
+## 함께 보기
 
-- [Concepts](../concepts/README.md) — why things work the way they do.
-- [Reference](../reference/README.md) — exhaustive lookup.
-- [Development](../dev/README.md) — contributing to the framework itself.
+- [개념](../concepts/README.md) — 왜 지금의 방식으로 동작하는가.
+- [레퍼런스](../reference/README.md) — 빠짐없는 조회.
+- [개발](../dev/README.md) — 프레임워크 자체에 기여하기.

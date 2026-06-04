@@ -1,35 +1,35 @@
 ---
-title: Plugins
-summary: Prompt plugins and lifecycle plugins — what each hooks, how they compose, and when to use them.
+title: 플러그인
+summary: 프롬프트 플러그인과 수명 주기 플러그인 — 각각 무엇을 훅하는지, 어떻게 조합되는지, 언제 사용하는지.
 tags:
   - guides
   - plugin
   - extending
 ---
 
-# Plugins
+# 플러그인
 
-For readers adding behaviour at the *seams* between modules without forking any module.
+어떤 모듈도 포크하지 않고, 모듈 사이의 *이음새(seam)* 에 동작을 추가하려는 독자를 위한 문서입니다.
 
-Plugins modify the connections between controller, tools, sub-agents, and LLM — not the modules themselves. Two flavours: **prompt plugins** contribute to the system prompt, **lifecycle plugins** hook into runtime events (pre/post LLM, pre/post tool dispatch/execution, sub-agent runs, compaction, interrupts, and more).
+플러그인(plugin)은 컨트롤러(controller), 도구(tool), 서브에이전트(sub-agent), LLM 사이의 연결을 수정합니다 — 모듈 자체가 아닙니다. 두 가지 종류가 있습니다. **프롬프트 플러그인**은 시스템 프롬프트에 기여하고, **수명 주기(lifecycle) 플러그인**은 런타임 이벤트(사전/사후 LLM, 사전/사후 도구 디스패치/실행, 서브에이전트 실행, 컴팩션, 인터럽트 등)에 훅(hook)합니다.
 
-Concept primer: [plugin](../concepts/modules/plugin.md), [patterns](../concepts/patterns.md).
+개념 입문: [plugin](../concepts/modules/plugin.md), [patterns](../concepts/patterns.md).
 
-## When to write a plugin vs a tool vs a module
+## 플러그인 vs 도구 vs 모듈, 언제 무엇을 작성하나
 
-- A *tool* is a thing the LLM can call by name.
-- A *module* (input/output/trigger/sub-agent) is a whole runtime surface.
-- A *plugin* is a rule that runs *between* them — guard, accounting, prompt injection, memory retrieval.
+- *도구*는 LLM이 이름으로 호출할 수 있는 무언가입니다.
+- *모듈*(입력/출력/트리거/서브에이전트)은 런타임 표면 전체입니다.
+- *플러그인*은 그것들 *사이*에서 실행되는 규칙입니다 — 가드, 회계, 프롬프트 주입, 메모리 검색.
 
-If your answer is "before/after every X, do Y," the answer is almost always a plugin.
+답이 "모든 X 전/후에 Y를 한다"라면, 그 답은 거의 항상 플러그인입니다.
 
-## Prompt plugins
+## 프롬프트 플러그인
 
-Contract:
+규약:
 
-- Subclass `BasePlugin`.
-- Set `name`, `priority` (lower = earlier in the final prompt).
-- Implement `get_content(context) -> str | None`.
+- `BasePlugin`을 서브클래싱합니다.
+- `name`, `priority`를 설정합니다(낮을수록 최종 프롬프트에서 더 앞).
+- `get_content(context) -> str | None`을 구현합니다.
 
 ```python
 # plugins/project_header.py
@@ -38,7 +38,7 @@ from kohakuterrarium.modules.plugin.base import BasePlugin
 
 class ProjectHeaderPlugin(BasePlugin):
     name = "project_header"
-    priority = 35          # before ProjectInstructionsPlugin (30)
+    priority = 35          # ProjectInstructionsPlugin(30)보다 앞
 
     def __init__(self, text: str = ""):
         super().__init__()
@@ -50,56 +50,51 @@ class ProjectHeaderPlugin(BasePlugin):
         return f"## Project Header\n\n{self.text}"
 ```
 
-Built-in prompt plugins (always present):
+내장 프롬프트 플러그인(항상 존재):
 
-| Plugin | Priority | Purpose |
+| 플러그인 | 우선순위 | 목적 |
 |---|---|---|
-| `ProjectInstructionsPlugin` | 30 | Loads `CLAUDE.md` / `.claude/rules.md` |
-| `EnvInfoPlugin` | 40 | Working dir, platform, date |
-| `FrameworkHintsPlugin` | 45 | Tool-call syntax + framework command examples (`info`, `jobs`, `wait`, native tool usage) |
-| `ToolListPlugin` | 50 | One-line description per tool |
+| `ProjectInstructionsPlugin` | 30 | `CLAUDE.md` / `.claude/rules.md` 로드 |
+| `EnvInfoPlugin` | 40 | 작업 디렉터리, 플랫폼, 날짜 |
+| `FrameworkHintsPlugin` | 45 | 도구 호출 문법 + 프레임워크 명령 예시(`info`, `jobs`, `wait`, 네이티브 도구 사용) |
+| `ToolListPlugin` | 50 | 도구별 한 줄 설명 |
 
-Runtime plugins can also contribute prompt prose by implementing
-`get_prompt_content(context) -> str | None`. Those contributions land in the
-aggregated prompt before framework hints and work for both parent agents and
-sub-agents.
+런타임 플러그인도 `get_prompt_content(context) -> str | None`을 구현하여 프롬프트 산문에 기여할 수 있습니다. 이 기여분은 프레임워크 힌트보다 앞에서 집계된 프롬프트에 들어가며, 부모 에이전트와 서브에이전트 모두에서 동작합니다.
 
-Separate from prompt plugins, tools themselves can now contribute short
-prompt-guidance paragraphs via `prompt_contribution()`. Those land in the
-aggregated prompt before the framework hints.
+프롬프트 플러그인과 별개로, 도구 자체도 이제 `prompt_contribution()`을 통해 짧은 프롬프트 안내 문단을 기여할 수 있습니다. 이 기여분은 프레임워크 힌트보다 앞에서 집계된 프롬프트에 들어갑니다.
 
-Lower priority runs earlier. Pick your plugin's priority to slot it correctly.
+우선순위가 낮을수록 먼저 실행됩니다. 플러그인이 올바른 자리에 들어가도록 우선순위를 정하세요.
 
-## Lifecycle plugins
+## 수명 주기 플러그인
 
-Subclass `BasePlugin` and implement any of these hooks. All are async unless noted.
+`BasePlugin`을 서브클래싱하고 다음 훅 중 아무것이나 구현합니다. 별도 표기가 없으면 모두 async입니다.
 
-| Hook | Signature | Effect |
+| 훅 | 시그니처 | 효과 |
 |---|---|---|
-| `on_load(context)` | setup at agent start | — |
-| `on_unload()` | teardown at stop | — |
-| `should_apply(context)` | return `bool` | Dynamic per-agent/model gating |
-| `pre_llm_call(messages, **kwargs)` | return `list[dict] \| None` | Replace messages sent to LLM |
-| `post_llm_call(messages, response, usage, **kwargs)` | return `str \| None` | Rewrite final assistant text |
-| `pre_tool_dispatch(call, context)` | return rewritten call or raise `PluginBlockError` | Rewrite or veto a parsed tool call before executor submission |
-| `pre_tool_execute(args, **kwargs)` | return `dict \| None`; or raise `PluginBlockError` | Replace args or block the call |
-| `post_tool_execute(result, **kwargs)` | return `ToolResult \| None` | Replace tool result |
-| `pre_subagent_run(task, **kwargs)` | return `str \| None` | Replace sub-agent task text |
-| `post_subagent_run(result, **kwargs)` | return result or `None` | Replace sub-agent result |
-| `contribute_commands()` | return `dict[name, BaseCommand]` | Add controller `##command##` handlers |
-| `contribute_termination_check()` | return callable or `None` | Vote on whether the run should stop |
+| `on_load(context)` | 에이전트 시작 시 셋업 | — |
+| `on_unload()` | 정지 시 정리 | — |
+| `should_apply(context)` | `bool` 반환 | 에이전트/모델별 동적 게이팅 |
+| `pre_llm_call(messages, **kwargs)` | `list[dict] \| None` 반환 | LLM에 보낼 메시지 교체 |
+| `post_llm_call(messages, response, usage, **kwargs)` | `str \| None` 반환 | 최종 어시스턴트 텍스트 재작성 |
+| `pre_tool_dispatch(call, context)` | 재작성된 호출 반환 또는 `PluginBlockError` 발생 | 실행기 제출 전 파싱된 도구 호출을 재작성하거나 거부 |
+| `pre_tool_execute(args, **kwargs)` | `dict \| None` 반환; 또는 `PluginBlockError` 발생 | args를 교체하거나 호출 차단 |
+| `post_tool_execute(result, **kwargs)` | `ToolResult \| None` 반환 | 도구 결과 교체 |
+| `pre_subagent_run(task, **kwargs)` | `str \| None` 반환 | 서브에이전트 태스크 텍스트 교체 |
+| `post_subagent_run(result, **kwargs)` | 결과 또는 `None` 반환 | 서브에이전트 결과 교체 |
+| `contribute_commands()` | `dict[name, BaseCommand]` 반환 | 컨트롤러 `##command##` 핸들러 추가 |
+| `contribute_termination_check()` | 콜러블 또는 `None` 반환 | 실행을 멈출지 여부에 투표 |
 
-Fire-and-forget callbacks (no return value, no ability to modify):
+발사 후 망각(fire-and-forget) 콜백(반환값 없음, 수정 불가):
 
 - `on_agent_start`, `on_agent_stop`
 - `on_event`, `on_interrupt`, `on_task_promoted`
 - `on_compact_start`, `on_compact_end`
 
-You can also declare a cheap static gate with `applies_to = {agent_names: [...], model_patterns: [...]}`.
+`applies_to = {agent_names: [...], model_patterns: [...]}`로 저렴한 정적 게이트를 선언할 수도 있습니다.
 
-## Example: tool guard
+## 예시: 도구 가드
 
-Blocks dangerous shell commands.
+위험한 셸 명령을 차단합니다.
 
 ```python
 # plugins/tool_guard.py
@@ -123,7 +118,7 @@ class ToolGuard(BasePlugin):
         return None
 ```
 
-Config:
+설정:
 
 ```yaml
 plugins:
@@ -135,9 +130,9 @@ plugins:
       deny_patterns: ["rm -rf /", "dd if=/dev/zero"]
 ```
 
-Raising `PluginBlockError` aborts the operation — the message becomes the tool result.
+`PluginBlockError`를 발생시키면 작업이 중단됩니다 — 그 메시지가 도구 결과가 됩니다.
 
-## Example: token accounting
+## 예시: 토큰 회계
 
 ```python
 class TokenAccountant(BasePlugin):
@@ -149,29 +144,27 @@ class TokenAccountant(BasePlugin):
             tokens_out=usage.get("completion_tokens"),
             cached=usage.get("cached_tokens", 0),
         )
-        return None   # don't rewrite the response
+        return None   # 응답을 재작성하지 않음
 ```
 
-## Example: seamless memory (agent inside plugin)
+## 예시: 매끄러운 메모리 (플러그인 안의 에이전트)
 
-A `pre_llm_call` plugin that retrieves relevant past events and prepends them to the messages. You can call a small nested agent to decide what's relevant — plugins are plain Python, so agents are legal inside them. See [concepts/python-native/agent-as-python-object](../concepts/python-native/agent-as-python-object.md).
+관련된 과거 이벤트를 검색해 메시지 앞에 덧붙이는 `pre_llm_call` 플러그인입니다. 무엇이 관련 있는지 판단하기 위해 작은 중첩 에이전트를 호출할 수도 있습니다 — 플러그인은 평범한 Python이므로, 그 안에서 에이전트를 두는 것은 합법입니다. [concepts/python-native/agent-as-python-object](../concepts/python-native/agent-as-python-object.md)를 참고하세요.
 
-## Built-in runtime plugins
+## 내장 런타임 플러그인
 
-Four cross-cutting concerns ship as ordinary plugins. None of them
-have any special status in the framework — they use the same hooks
-your own plugins do. Full reference:
+네 가지 횡단 관심사가 평범한 플러그인으로 제공됩니다. 그 어느 것도 프레임워크 안에서 특별한 지위를 갖지 않습니다 — 직접 만든 플러그인과 동일한 훅을 사용합니다. 전체 레퍼런스:
 [reference/builtin-plugins](../reference/builtin-plugins.md).
 
-| Name | Kind | Hooks | Use |
+| 이름 | 종류 | 훅 | 용도 |
 |---|---|---|---|
-| `sandbox` | plugin | `pre_tool_execute`, `runtime_services` | Hard capability gate: filesystem read / write scope, network allowlist, subprocess syscall level. Capability profile (`PURE` / `READ_ONLY` / `WORKSPACE` / `NETWORK` / `SHELL`) plus per-axis overrides. Hot-reconfigurable. |
-| `budget` | plugin | `pre_llm_call`, `post_llm_call`, `pre_tool_execute`, `pre_subagent_run`, `get_prompt_content` | Multi-axis budget accounting and enforcement (turns, tool calls, walltime). Configure axes under `options`. |
-| `permgate` | plugin | `pre_tool_execute`, `on_load` | Interactive user approval for tool calls — emits a confirmation prompt to the output bus and waits on the reply. |
-| `compact.auto` | plugin | `post_llm_call`, `on_load` | Trigger context compaction after high-token LLM calls. |
-| `auto-compact` | pack | — | Expands to `compact.auto`. The only built-in runtime pack. |
+| `sandbox` | plugin | `pre_tool_execute`, `runtime_services` | 강력한 권한 게이트: 파일 시스템 읽기/쓰기 범위, 네트워크 허용 목록, 서브프로세스 syscall 레벨. 권한 프로필(`PURE` / `READ_ONLY` / `WORKSPACE` / `NETWORK` / `SHELL`)과 축별 재정의. 핫 재구성 가능. |
+| `budget` | plugin | `pre_llm_call`, `post_llm_call`, `pre_tool_execute`, `pre_subagent_run`, `get_prompt_content` | 다축 budget 회계 및 강제(턴, 도구 호출, 월타임). `options` 아래에서 축을 구성합니다. |
+| `permgate` | plugin | `pre_tool_execute`, `on_load` | 도구 호출에 대한 대화형 사용자 승인 — 출력 버스에 확인 프롬프트를 보내고 응답을 기다립니다. |
+| `compact.auto` | plugin | `post_llm_call`, `on_load` | 토큰 사용량이 높은 LLM 호출 이후 컨텍스트 컴팩션을 트리거합니다. |
+| `auto-compact` | pack | — | `compact.auto`로 확장됩니다. 유일한 내장 런타임 팩입니다. |
 
-Use them in a creature:
+크리처(creature)에서 사용:
 
 ```yaml
 default_plugins: ["auto-compact"]
@@ -179,7 +172,7 @@ plugins:
   - name: sandbox
     options:
       profile: WORKSPACE
-      backend: auto                # or "audit" to log without blocking
+      backend: auto                # 또는 "audit"로 차단 없이 로깅만
       network_allowlist: ["api.example.com"]
   - name: budget
     options:
@@ -188,7 +181,7 @@ plugins:
       # walltime_budget: [300, 600]
 ```
 
-or per sub-agent:
+또는 서브에이전트별로:
 
 ```yaml
 subagents:
@@ -204,23 +197,17 @@ subagents:
           tool_call_budget: [75, 100]
 ```
 
-Builtin sub-agents already use `auto-compact` and the `budget` plugin
-with these minimum options. See [Sub-agents](sub-agents.md) for the
-full guide.
+내장 서브에이전트는 이미 이 최소 옵션으로 `auto-compact`과 `budget` 플러그인을 사용합니다. 전체 가이드는 [서브에이전트](sub-agents.md)를 참고하세요.
 
-## Worked example: why `sandbox` is a plugin, not a framework feature
+## 자세한 예시: 왜 `sandbox`는 프레임워크 기능이 아니라 플러그인인가
 
-Security gating is the kind of concern many frameworks bake in as a
-core feature. KohakuTerrarium ships it as an ordinary plugin. The
-sandbox plugin is the clearest single illustration of where the
-framework / plugin boundary lives — and why keeping the framework
-lean works.
+보안 게이팅은 많은 프레임워크가 코어 기능으로 내장하는 종류의 관심사입니다. KohakuTerrarium은 그것을 평범한 플러그인으로 제공합니다. sandbox 플러그인은 프레임워크와 플러그인의 경계가 어디에 있는지 — 그리고 프레임워크를 가볍게 유지하는 것이 왜 효과적인지 — 가장 명확하게 보여 주는 단일 사례입니다.
 
-### What sandbox actually does
+### sandbox가 실제로 하는 일
 
-Sandbox declares a **capability profile** for an agent:
+sandbox는 에이전트에 대해 **권한 프로필**을 선언합니다:
 
-| Profile     | fs read | fs write | network | syscall |
+| 프로필     | fs 읽기 | fs 쓰기 | 네트워크 | syscall |
 |-------------|---------|----------|---------|---------|
 | `PURE`      | deny    | deny     | deny    | pure    |
 | `READ_ONLY` | broad   | deny     | default | fs      |
@@ -228,62 +215,33 @@ Sandbox declares a **capability profile** for an agent:
 | `NETWORK`   | deny    | deny     | allow   | default |
 | `SHELL`     | default | workspace | allow  | shell  |
 
-Each axis is also overridable individually (`fs_read: deny`,
-`fs_write: workspace`, `network: allow`, …) and the plugin accepts
-a deny list, a network allowlist, and a list of hard-blocked tool
-names. Set `backend: audit` and violations are logged without being
-blocked — useful for first-pass discovery.
+각 축도 개별적으로 재정의할 수 있으며(`fs_read: deny`, `fs_write: workspace`, `network: allow`, …), 플러그인은 deny 목록, 네트워크 허용 목록, 하드 차단할 도구 이름 목록을 받습니다. `backend: audit`로 설정하면 위반이 차단 없이 로깅됩니다 — 첫 단계 탐색에 유용합니다.
 
-### How sandbox plugs in
+### sandbox가 어떻게 연결되는가
 
-Sandbox uses two hooks:
+sandbox는 두 개의 훅을 사용합니다:
 
-- **`pre_tool_execute`** — runs before every tool call. It inspects
-  the args (paths for file tools, URLs for `web_fetch` / `web_search`)
-  and raises `PluginBlockError` when a path is denied or a URL is
-  off-allowlist.
-- **`runtime_services`** — publishes a per-call subprocess runner
-  service. Tools that need to spawn subprocesses (`bash`, etc.) read
-  this from `ToolContext.runtime_services` and use it instead of
-  spawning directly. The runner enforces syscall-level policy
-  before delegating to `asyncio.create_subprocess_exec`.
+- **`pre_tool_execute`** — 모든 도구 호출 전에 실행됩니다. args(파일 도구의 경로, `web_fetch` / `web_search`의 URL)를 검사하고, 경로가 거부되거나 URL이 허용 목록 밖이면 `PluginBlockError`를 발생시킵니다.
+- **`runtime_services`** — 호출별 서브프로세스 러너 서비스를 게시합니다. 서브프로세스를 띄워야 하는 도구(`bash` 등)는 이를 `ToolContext.runtime_services`에서 읽어, 직접 띄우는 대신 사용합니다. 러너는 `asyncio.create_subprocess_exec`에 위임하기 전에 syscall 레벨 정책을 강제합니다.
 
-That is all. The framework's tool executor knows nothing about
-sandbox semantics. It calls `pre_tool_execute` on every plugin in
-priority order; if any plugin raises `PluginBlockError`, the message
-becomes the tool result.
+그게 전부입니다. 프레임워크의 도구 실행기는 sandbox 의미론에 대해 아무것도 모릅니다. 우선순위 순서대로 모든 플러그인에서 `pre_tool_execute`를 호출하고, 어떤 플러그인이든 `PluginBlockError`를 발생시키면 그 메시지가 도구 결과가 됩니다.
 
-### Why this matters
+### 이것이 중요한 이유
 
-If sandbox were a framework feature instead of a plugin:
+sandbox가 플러그인이 아니라 프레임워크 기능이었다면:
 
-- The `Agent` class would carry sandbox-specific fields and special-
-  case sandbox checks in the tool executor.
-- Composition would be hard. Sandbox + budget + permgate would each
-  need their own special-case path.
-- Third parties couldn't drop in their own variant (a
-  compliance-audit plugin, an approval-by-Slack plugin, an
-  organisation-specific permission system) without forking.
-- Hot-reconfiguring the policy at runtime would require new framework
-  surface area; with the plugin, `refresh_options()` just rebuilds
-  the internal capability struct and the next `pre_tool_execute`
-  call sees the new policy.
+- `Agent` 클래스는 sandbox 전용 필드를 지니고, 도구 실행기에서 sandbox 검사를 특수 처리해야 했을 것입니다.
+- 조합이 어려워졌을 것입니다. sandbox + budget + permgate가 각각 자기만의 특수 경로를 필요로 했을 것입니다.
+- 제3자가 포크 없이 자신만의 변형(컴플라이언스 감사 플러그인, Slack 승인 플러그인, 조직별 권한 시스템)을 끼워 넣을 수 없었을 것입니다.
+- 런타임에 정책을 핫 재구성하려면 새로운 프레임워크 표면이 필요했을 것입니다. 플러그인에서는 `refresh_options()`이 내부 권한 구조체를 다시 빌드하고, 다음 `pre_tool_execute` 호출이 새 정책을 보기만 하면 됩니다.
 
-By keeping sandbox at the seam between framework and plugins, all
-four built-ins (`sandbox`, `budget`, `permgate`, `compact.auto`)
-coexist without any of them being privileged in the framework. They
-run in priority order, each returning `None` to pass-through or
-raising `PluginBlockError` to veto.
+sandbox를 프레임워크와 플러그인 사이의 이음새에 두기 때문에, 네 개의 내장 요소(`sandbox`, `budget`, `permgate`, `compact.auto`)는 그 어느 것도 프레임워크에서 특권을 갖지 않은 채 공존합니다. 이들은 우선순위 순서대로 실행되며, 각각 통과시키려면 `None`을 반환하고 거부하려면 `PluginBlockError`를 발생시킵니다.
 
-The same logic applies to anything that sounds like a framework
-feature but really is a *cross-cutting policy*: rate limiting,
-output filtering, content moderation, audit trails, cost tracking.
-None of those need to be framework features. All of them want to be
-plugins for the same reason sandbox does.
+같은 논리가 프레임워크 기능처럼 들리지만 실제로는 *횡단 정책*인 모든 것에 적용됩니다. 속도 제한, 출력 필터링, 콘텐츠 모더레이션, 감사 추적, 비용 추적. 이 중 어느 것도 프레임워크 기능일 필요가 없습니다. 그 모두는 sandbox와 같은 이유로 플러그인이 되고 싶어 합니다.
 
-## Managing plugins at runtime
+## 런타임에 플러그인 관리하기
 
-Slash command:
+슬래시 명령:
 
 ```
 /plugin list
@@ -292,11 +250,11 @@ Slash command:
 /plugin toggle tool_guard
 ```
 
-Plugins are loaded once at agent start; enable/disable is a runtime flag, not a reload. Re-enabling runs `on_load()` again through the manager's pending-load path. Configuration changes still require a restart.
+플러그인은 에이전트 시작 시 한 번 로드됩니다. enable/disable은 리로드가 아니라 런타임 플래그입니다. 다시 활성화하면 매니저의 보류 로드 경로를 통해 `on_load()`가 다시 실행됩니다. 설정 변경은 여전히 재시작이 필요합니다.
 
-## Distributing plugins
+## 플러그인 배포하기
 
-Bundle into a package:
+패키지로 번들:
 
 ```yaml
 # my-pack/kohaku.yaml
@@ -307,7 +265,7 @@ plugins:
     class: ToolGuard
 ```
 
-Consumers enable it in their creature:
+소비자는 자신의 크리처에서 이를 활성화합니다:
 
 ```yaml
 plugins:
@@ -316,19 +274,19 @@ plugins:
     options: { deny_patterns: [...] }
 ```
 
-See [Packages](packages.md).
+[패키지](packages.md)를 참고하세요.
 
-## Hook ordering
+## 훅 순서
 
-When multiple plugins implement the same hook:
+여러 플러그인이 같은 훅을 구현할 때:
 
-- `pre_*` hooks run in registration order; the first to return a non-`None` value wins.
-- `post_*` hooks run in registration order, each receiving the previous plugin's output.
-- Fire-and-forget hooks all run (errors are logged, not raised).
+- `pre_*` 훅은 등록 순서대로 실행되며, `None`이 아닌 값을 가장 먼저 반환한 것이 이깁니다.
+- `post_*` 훅은 등록 순서대로 실행되며, 각각 이전 플러그인의 출력을 받습니다.
+- 발사 후 망각 훅은 모두 실행됩니다(오류는 발생시키지 않고 로깅됩니다).
 
-Raising `PluginBlockError` from any `pre_*` hook short-circuits the operation for all subsequent plugins.
+어떤 `pre_*` 훅에서든 `PluginBlockError`를 발생시키면 이후의 모든 플러그인에 대해 작업이 단락(short-circuit)됩니다.
 
-## Testing plugins
+## 플러그인 테스트하기
 
 ```python
 from kohakuterrarium.testing.agent import TestAgentBuilder
@@ -344,16 +302,16 @@ await env.inject("cleanup")
 assert any("Blocked" in act[1] for act in env.output.activities)
 ```
 
-## Troubleshooting
+## 문제 해결
 
-- **Plugin class not found.** Check `class` (not `class_name` — plugins use `class`). The config loader accepts both, but the package manifest uses `class`.
-- **Hook never fires.** Confirm the hook name; typos in `pre_llm_call` vs `pre_tool_execute` silently do nothing.
-- **`PluginBlockError` raised but call still executes.** The error was raised from a `post_*` hook. Use `pre_tool_execute` to block.
-- **Order-sensitive stacking misbehaves.** `pre_*` hooks run in registration order; rearrange the `plugins:` list in config.
+- **플러그인 클래스를 찾을 수 없음.** `class`를 확인하세요(`class_name`이 아니라 — 플러그인은 `class`를 사용합니다). 설정 로더는 둘 다 받지만, 패키지 매니페스트는 `class`를 사용합니다.
+- **훅이 절대 발사되지 않음.** 훅 이름을 확인하세요. `pre_llm_call` vs `pre_tool_execute` 오타는 조용히 아무것도 하지 않습니다.
+- **`PluginBlockError`를 발생시켰는데도 호출이 여전히 실행됨.** 오류가 `post_*` 훅에서 발생했습니다. 차단하려면 `pre_tool_execute`를 사용하세요.
+- **순서에 민감한 스태킹이 오작동함.** `pre_*` 훅은 등록 순서대로 실행됩니다. 설정의 `plugins:` 목록을 재배열하세요.
 
-## See also
+## 함께 보기
 
-- [examples/plugins/](../../examples/plugins/) — one example per hook category.
-- [Custom Modules](custom-modules.md) — writing the modules plugins hook around.
-- [Reference / plugin hooks](../reference/plugin-hooks.md) — every hook signature.
-- [Concepts / plugin](../concepts/modules/plugin.md) — design rationale.
+- [examples/plugins/](../../examples/plugins/) — 훅 범주별 예시 하나씩.
+- [커스텀 모듈](custom-modules.md) — 플러그인이 둘러싸는 모듈을 작성하기.
+- [레퍼런스 / 플러그인 훅](../reference/plugin-hooks.md) — 모든 훅 시그니처.
+- [개념 / plugin](../concepts/modules/plugin.md) — 설계 근거.

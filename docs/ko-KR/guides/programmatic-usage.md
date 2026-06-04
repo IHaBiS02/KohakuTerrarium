@@ -1,38 +1,36 @@
 ---
-title: Programmatic usage
-summary: Drive Studio, Terrarium, Creature, and Agent from your own Python code.
+title: 프로그래밍 방식 사용
+summary: Studio, Terrarium, Creature, Agent를 직접 작성한 Python 코드에서 구동합니다.
 tags:
   - guides
   - python
   - embedding
 ---
 
-# Programmatic Usage
+# 프로그래밍 방식 사용
 
-For readers embedding agents inside their own Python code.
+직접 작성한 Python 코드 안에 에이전트를 임베드하려는 독자를 위한 문서입니다.
 
-A creature isn't a config file — the config describes one. A running creature is an async Python object hosted by a `Terrarium` engine. `Studio` is the management facade above that engine: catalog, identity, active sessions, saved sessions, attach policies, and editor workflows. Everything in KohakuTerrarium is callable and awaitable. Your code is the orchestrator; agents are workers you invoke.
+크리처(creature)는 설정 파일이 아닙니다. 설정은 크리처 하나를 기술할 뿐입니다. 실행 중인 크리처는 `Terrarium` 엔진이 호스팅하는 비동기 Python 객체입니다. `Studio`는 그 엔진 위에 있는 관리 파사드로, 카탈로그, 아이덴티티, 활성 세션, 저장된 세션, attach 정책, 에디터 워크플로를 담당합니다. KohakuTerrarium의 모든 것은 호출 가능하고 await 가능합니다. 직접 작성한 코드가 오케스트레이터이고, 에이전트는 그 코드가 호출하는 워커입니다.
 
-Concept primer: [Studio](../concepts/studio.md), [Terrarium](../concepts/multi-agent/terrarium.md), [agent as a Python object](../concepts/python-native/agent-as-python-object.md), [composition algebra](../concepts/python-native/composition-algebra.md).
+개념 입문: [Studio](../concepts/studio.md), [Terrarium](../concepts/multi-agent/terrarium.md), [Python 객체로서의 에이전트](../concepts/python-native/agent-as-python-object.md), [컴포지션 대수](../concepts/python-native/composition-algebra.md).
 
-## Entry points
+## 진입점
 
-| Surface | Use when |
+| 표면 | 사용 시점 |
 |---|---|
-| `Studio` | The management facade. Use it for packages/catalog, settings/identity, active sessions, saved sessions, attach policy, and editor workflows. |
-| `Terrarium` | The runtime engine. Add creatures, connect them, observe events. Same engine handles solo and multi-creature workloads. |
-| `Creature` | A running creature in the engine — `chat()`, `inject_input()`, `get_status()`. Returned by `Terrarium.add_creature` / `with_creature`. |
-| `Agent` | Lower-level: the LLM controller behind a creature. Use when you need direct control over events, triggers, or output handlers. |
+| `Studio` | 관리 파사드입니다. 패키지/카탈로그, 설정/아이덴티티, 활성 세션, 저장된 세션, attach 정책, 에디터 워크플로에 사용합니다. |
+| `Terrarium` | 런타임 엔진입니다. 크리처를 추가하고, 연결하고, 이벤트를 관찰합니다. 단일 크리처 작업과 멀티 크리처 작업을 같은 엔진이 처리합니다. |
+| `Creature` | 엔진에서 실행 중인 크리처입니다 — `chat()`, `inject_input()`, `get_status()`. `Terrarium.add_creature` / `with_creature`가 반환합니다. |
+| `Agent` | 더 저수준입니다. 크리처 뒤에 있는 LLM 컨트롤러입니다. 이벤트, 트리거, 출력 핸들러를 직접 제어해야 할 때 사용합니다. |
 
-The top-level imports are stable: `from kohakuterrarium import Studio, Terrarium, Creature, EngineEvent, EventFilter`.
+최상위 임포트는 안정적으로 유지됩니다: `from kohakuterrarium import Studio, Terrarium, Creature, EngineEvent, EventFilter`.
 
-For lightweight Python request pipelines without manually managing a long-lived terrarium graph or recipe, see [Composition](composition.md).
+수명이 긴 테라리움 그래프나 레시피를 수동으로 관리하지 않는 가벼운 Python 요청 파이프라인이 필요하다면 [컴포지션](composition.md)을 참고하세요.
 
-## `Studio` — management facade
+## `Studio` — 관리 파사드
 
-Use `Studio` when you are embedding the same responsibilities as the
-CLI or dashboard: start/list/stop sessions, resume saved `.kohakutr`
-files, inspect packages, edit workspaces, or expose attach streams.
+CLI나 대시보드와 동일한 책임을 임베드할 때 `Studio`를 사용합니다. 세션 시작/목록/중지, 저장된 `.kohakutr` 파일 재개, 패키지 조회, 워크스페이스 편집, attach 스트림 노출 등입니다.
 
 ```python
 import asyncio
@@ -56,30 +54,30 @@ async def main():
 asyncio.run(main())
 ```
 
-Common construction helpers:
+자주 쓰는 생성 헬퍼:
 
-- `Studio()` — create an empty Studio with an empty engine.
-- `await Studio.with_creature(config, *, pwd=None)` — create Studio + a one-creature session.
-- `await Studio.from_recipe(recipe, *, pwd=None)` — create Studio + a recipe session.
-- `await Studio.resume(store, *, pwd=None, llm_override=None)` — resume a saved session into a new Studio.
-- `await studio.shutdown()` — stop the underlying engine; also called by `async with`.
+- `Studio()` — 빈 엔진을 가진 빈 Studio를 생성합니다.
+- `await Studio.with_creature(config, *, pwd=None)` — Studio와 크리처 하나짜리 세션을 생성합니다.
+- `await Studio.from_recipe(recipe, *, pwd=None)` — Studio와 레시피 세션을 생성합니다.
+- `await Studio.resume(store, *, pwd=None, llm_override=None)` — 저장된 세션을 새 Studio로 재개합니다.
+- `await studio.shutdown()` — 기반 엔진을 중지합니다. `async with`에서도 호출됩니다.
 
-Important namespaces:
+주요 네임스페이스:
 
-- `studio.sessions` — active graph/session lifecycle and per-creature chat/control/state helpers.
-- `studio.catalog` — packages, built-ins, workspace creature/module listing, introspection.
-- `studio.identity` — LLM profiles/backends, API keys, Codex auth, MCP, UI preferences.
-- `studio.persistence` — saved-session list/resolve/resume/fork/history/viewer/export/delete.
-- `studio.attach` — available live attach policies for chat, channel observer, trace/logs, files, pty.
-- `studio.editors` — workspace creature/module scaffolding and writes.
+- `studio.sessions` — 활성 그래프/세션 수명 주기와 크리처별 chat/control/state 헬퍼.
+- `studio.catalog` — 패키지, 내장 요소, 워크스페이스 크리처/모듈 목록, 인트로스펙션.
+- `studio.identity` — LLM 프로필/백엔드, API 키, Codex 인증, MCP, UI 환경설정.
+- `studio.persistence` — 저장된 세션의 목록/해석/재개/포크/기록/뷰어/내보내기/삭제.
+- `studio.attach` — chat, 채널 옵저버, trace/logs, files, pty에 사용할 수 있는 라이브 attach 정책.
+- `studio.editors` — 워크스페이스 크리처/모듈 스캐폴딩과 쓰기.
 
-See [Studio guide](studio.md) for task-oriented examples of each namespace.
+각 네임스페이스의 작업 중심 예제는 [Studio 가이드](studio.md)를 참고하세요.
 
-## `Terrarium` — the engine
+## `Terrarium` — 엔진
 
-One engine per process hosts every creature. A solo agent is a 1-creature graph; a recipe is a connected graph with channels.
+프로세스당 엔진 하나가 모든 크리처를 호스팅합니다. 단일 에이전트는 크리처가 하나인 그래프이고, 레시피는 채널로 연결된 그래프입니다.
 
-### Solo creature
+### 단일 크리처
 
 ```python
 import asyncio
@@ -96,9 +94,9 @@ async def main():
 asyncio.run(main())
 ```
 
-`Terrarium.with_creature(config)` constructs the engine and adds one creature in a 1-creature graph. The returned `Creature` exposes `chat()`, `inject_input()`, `is_running`, `graph_id`, and `get_status()`.
+`Terrarium.with_creature(config)`는 엔진을 구성하고 크리처가 하나인 그래프에 크리처 하나를 추가합니다. 반환된 `Creature`는 `chat()`, `inject_input()`, `is_running`, `graph_id`, `get_status()`를 노출합니다.
 
-### Recipe (multi-creature)
+### 레시피 (멀티 크리처)
 
 ```python
 import asyncio
@@ -107,7 +105,7 @@ from kohakuterrarium import Terrarium
 async def main():
     engine = await Terrarium.from_recipe("@kt-biome/terrariums/swe_team")
     try:
-        # creatures are running; talk to one of them by id
+        # 크리처들이 실행 중입니다. id로 그중 하나에게 말을 겁니다
         swe = engine["swe"]
         async for chunk in swe.chat("Fix the off-by-one in pagination.py"):
             print(chunk, end="", flush=True)
@@ -117,9 +115,9 @@ async def main():
 asyncio.run(main())
 ```
 
-A recipe describes "add these creatures, declare these channels, wire these listen/send edges". `from_recipe()` walks it, lands every creature in one graph, and starts them.
+레시피는 "이 크리처들을 추가하고, 이 채널들을 선언하고, 이 listen/send 엣지들을 와이어링하라"를 기술합니다. `from_recipe()`는 이를 따라가며 모든 크리처를 하나의 그래프에 배치하고 시작시킵니다.
 
-### Async context manager
+### 비동기 컨텍스트 매니저
 
 ```python
 async with Terrarium() as engine:
@@ -127,30 +125,30 @@ async with Terrarium() as engine:
     bob   = await engine.add_creature("@kt-biome/creatures/general")
     await engine.connect(alice, bob, channel="alice_to_bob")
     # ...
-# shutdown() runs on exit
+# 종료 시 shutdown() 실행
 ```
 
-### Hot-plug
+### 핫플러그
 
-Topology can change at runtime. Cross-graph `connect()` merges two graphs (environments union, attached session stores merge into one). `disconnect()` may split a graph (the parent session is copied to each side).
+토폴로지는 런타임에 변경될 수 있습니다. 그래프 간 `connect()`는 두 그래프를 병합합니다(환경은 합집합, 연결된 세션 스토어는 하나로 병합됨). `disconnect()`는 그래프를 분할할 수 있습니다(부모 세션이 양쪽에 복사됨).
 
 ```python
 async with Terrarium() as engine:
     a = await engine.add_creature("@kt-biome/creatures/general")
     b = await engine.add_creature("@kt-biome/creatures/general")
-    # a and b live in separate graphs
+    # a와 b는 별개의 그래프에 존재합니다
 
     result = await engine.connect(a, b, channel="a_to_b")
-    # result.delta_kind == "merge" — a and b now share one graph,
-    # one environment, one session store
+    # result.delta_kind == "merge" — 이제 a와 b는 하나의 그래프,
+    # 하나의 환경, 하나의 세션 스토어를 공유합니다
 
     await engine.disconnect(a, b, channel="a_to_b")
-    # split back into two graphs; each carries the merged history
+    # 다시 두 그래프로 분할됩니다. 각각 병합된 기록을 가져갑니다
 ```
 
-See [`examples/code/terrarium_hotplug.py`](../../examples/code/terrarium_hotplug.py).
+[`examples/code/terrarium_hotplug.py`](../../examples/code/terrarium_hotplug.py)를 참고하세요.
 
-### Observing engine events
+### 엔진 이벤트 관찰
 
 ```python
 from kohakuterrarium import EventFilter, EventKind
@@ -162,31 +160,31 @@ async with Terrarium() as engine:
         ):
             print(ev.kind.value, ev.creature_id, ev.payload)
     asyncio.create_task(watch())
-    # ... drive the engine
+    # ... 엔진을 구동합니다
 ```
 
-Every observable thing the engine does — text chunks, channel messages, topology changes, session forks, errors — surfaces as an `EngineEvent`. `EventFilter` AND-combines kinds, creature IDs, graph IDs, and channel names.
+엔진이 하는 관찰 가능한 모든 일 — 텍스트 청크, 채널 메시지, 토폴로지 변경, 세션 포크, 오류 — 은 `EngineEvent`로 드러납니다. `EventFilter`는 kind, 크리처 ID, 그래프 ID, 채널 이름을 AND로 결합합니다.
 
-### Key methods
+### 주요 메서드
 
-- `await Terrarium.with_creature(config)` — engine + one creature.
-- `await Terrarium.from_recipe(recipe)` — engine + a recipe applied.
-- `await Terrarium.resume(store, *, pwd=None, llm_override=None)` — build an engine and adopt a saved session.
-- `await engine.adopt_session(store, *, pwd=None, llm_override=None)` — resume into an existing engine and return the graph id.
-- `await engine.add_creature(config, *, graph=None, start=True)` — add to an existing graph or mint a new singleton graph.
-- `await engine.remove_creature(creature)` — stop and remove; may split the graph.
-- `await engine.add_channel(graph, name, kind=...)` — declare a channel.
-- `await engine.connect(a, b, channel=...)` — wire `a → b`; merges graphs if needed.
-- `await engine.disconnect(a, b, channel=...)` — drop one or all edges; may split.
-- `await engine.wire_output(creature, sink)` / `await engine.unwire_output(creature, sink_id)` — secondary output sinks.
-- `engine[id]`, `id in engine`, `for c in engine`, `len(engine)` — pythonic accessors.
-- `engine.list_graphs()` / `engine.get_graph(graph_id)` — graph introspection.
-- `engine.status()` / `engine.status(creature)` — roll-up or per-creature status dict.
-- `await engine.shutdown()` — stop every creature; idempotent.
+- `await Terrarium.with_creature(config)` — 엔진 + 크리처 하나.
+- `await Terrarium.from_recipe(recipe)` — 엔진 + 적용된 레시피.
+- `await Terrarium.resume(store, *, pwd=None, llm_override=None)` — 엔진을 빌드하고 저장된 세션을 채택합니다.
+- `await engine.adopt_session(store, *, pwd=None, llm_override=None)` — 기존 엔진으로 재개하고 그래프 id를 반환합니다.
+- `await engine.add_creature(config, *, graph=None, start=True)` — 기존 그래프에 추가하거나 새 싱글톤 그래프를 만듭니다.
+- `await engine.remove_creature(creature)` — 중지하고 제거합니다. 그래프를 분할할 수 있습니다.
+- `await engine.add_channel(graph, name, kind=...)` — 채널을 선언합니다.
+- `await engine.connect(a, b, channel=...)` — `a → b`를 와이어링합니다. 필요하면 그래프를 병합합니다.
+- `await engine.disconnect(a, b, channel=...)` — 하나 또는 모든 엣지를 제거합니다. 분할할 수 있습니다.
+- `await engine.wire_output(creature, sink)` / `await engine.unwire_output(creature, sink_id)` — 보조 출력 싱크.
+- `engine[id]`, `id in engine`, `for c in engine`, `len(engine)` — Python스러운 접근자.
+- `engine.list_graphs()` / `engine.get_graph(graph_id)` — 그래프 인트로스펙션.
+- `engine.status()` / `engine.status(creature)` — 집계 또는 크리처별 상태 딕셔너리.
+- `await engine.shutdown()` — 모든 크리처를 중지합니다. 멱등적입니다.
 
-Use `Terrarium` for runtime mechanics. Use `Studio` when you also need catalog, settings, saved-session, attach, or editor management.
+런타임 메커니즘에는 `Terrarium`을 사용하세요. 카탈로그, 설정, 저장된 세션, attach, 에디터 관리도 필요하다면 `Studio`를 사용하세요.
 
-## `Agent` — full control
+## `Agent` — 완전한 제어
 
 ```python
 import asyncio
@@ -205,31 +203,28 @@ async def main():
 asyncio.run(main())
 ```
 
-Key methods:
+주요 메서드:
 
-- `Agent.from_path(path, *, input_module=..., output_module=..., session=..., environment=..., llm_override=..., pwd=...)` — build from a config folder or `@pkg/...` ref.
-- `await agent.start()` / `await agent.stop()` — lifecycle.
-- `await agent.run()` — the built-in loop (pulls from input, dispatches triggers, runs controller).
-- `await agent.inject_input(content, source="programmatic")` — push input bypassing the input module.
-- `await agent.inject_event(TriggerEvent(...))` — push any event.
-- `agent.interrupt()` — stop the current processing cycle (non-blocking).
-- `agent.switch_model(profile_name)` — change LLM at runtime.
-- `agent.llm_identifier()` — read the canonical `provider/name[@variations]` identifier.
-- `agent.set_output_handler(fn, replace_default=False)` — add or replace an output sink.
-- `await agent.add_trigger(trigger)` / `await agent.remove_trigger(id)` — runtime trigger management.
+- `Agent.from_path(path, *, input_module=..., output_module=..., session=..., environment=..., llm_override=..., pwd=...)` — 설정 폴더 또는 `@pkg/...` 참조로부터 빌드합니다.
+- `await agent.start()` / `await agent.stop()` — 수명 주기.
+- `await agent.run()` — 내장 루프(입력에서 가져오고, 트리거를 디스패치하고, 컨트롤러를 실행).
+- `await agent.inject_input(content, source="programmatic")` — 입력 모듈을 우회해 입력을 푸시합니다.
+- `await agent.inject_event(TriggerEvent(...))` — 임의의 이벤트를 푸시합니다.
+- `agent.interrupt()` — 현재 처리 사이클을 중지합니다(논블로킹).
+- `agent.switch_model(profile_name)` — 런타임에 LLM을 변경합니다.
+- `agent.llm_identifier()` — 정규 `provider/name[@variations]` 식별자를 읽습니다.
+- `agent.set_output_handler(fn, replace_default=False)` — 출력 싱크를 추가하거나 교체합니다.
+- `await agent.add_trigger(trigger)` / `await agent.remove_trigger(id)` — 런타임 트리거 관리.
 
-Properties:
+속성:
 
 - `agent.is_running: bool`
 - `agent.tools: list[str]`, `agent.subagents: list[str]`
 - `agent.conversation_history: list[dict]`
 
-## `Creature` — streaming chat
+## `Creature` — 스트리밍 채팅
 
-`Creature.chat(message)` yields text chunks as the controller streams.
-Tool activity and sub-agent events are still emitted through the
-underlying output/event paths; `Creature` focuses on the simple text
-stream and status handle.
+`Creature.chat(message)`는 컨트롤러가 스트리밍하는 대로 텍스트 청크를 산출합니다. 도구 활동과 서브에이전트 이벤트는 여전히 기반 출력/이벤트 경로로 방출됩니다. `Creature`는 단순한 텍스트 스트림과 상태 핸들에 집중합니다.
 
 ```python
 import asyncio
@@ -247,14 +242,11 @@ async def main():
 asyncio.run(main())
 ```
 
-Use `Creature.inject_input(message, source=...)` when you want to push
-input without draining output, and `Creature.get_status()` when you need
-model, tools, sub-agents, graph id, channels, and working-directory
-status.
+출력을 비우지 않고 입력을 푸시하려면 `Creature.inject_input(message, source=...)`를 사용하고, 모델, 도구, 서브에이전트, 그래프 id, 채널, 작업 디렉터리 상태가 필요하면 `Creature.get_status()`를 사용하세요.
 
-## Output handling
+## 출력 처리
 
-`set_output_handler` lets you hook any callable:
+`set_output_handler`로 임의의 호출 가능 객체를 후킹할 수 있습니다:
 
 ```python
 def handle(text: str) -> None:
@@ -263,9 +255,9 @@ def handle(text: str) -> None:
 agent.set_output_handler(handle, replace_default=True)
 ```
 
-For multiple sinks (TTS, Discord, file), configure `named_outputs` in the YAML and the agent routes automatically.
+여러 싱크(TTS, Discord, 파일)를 원한다면 YAML에 `named_outputs`를 설정하면 에이전트가 자동으로 라우팅합니다.
 
-## Event-level control
+## 이벤트 수준 제어
 
 ```python
 from kohakuterrarium.core.events import TriggerEvent, create_user_input_event
@@ -278,11 +270,11 @@ await agent.inject_event(TriggerEvent(
 ))
 ```
 
-`type` can be any string the controller is wired to handle — `user_input`, `idle`, `timer`, `channel_message`, `context_update`, `monitor`, or your own. See [reference/python](../reference/python.md).
+`type`은 컨트롤러가 처리하도록 와이어링된 임의의 문자열이 될 수 있습니다 — `user_input`, `idle`, `timer`, `channel_message`, `context_update`, `monitor`, 또는 직접 정의한 것. [reference/python](../reference/python.md)을 참고하세요.
 
-## Multi-tenant servers
+## 멀티테넌트 서버
 
-The HTTP API uses `Studio` as its management facade over a shared `Terrarium` engine. API routes start sessions, chat with creatures, inspect settings, and resume saved sessions through Studio namespaces rather than duplicating those policies. If you are building your own server, follow the same shape:
+HTTP API는 공유 `Terrarium` 엔진 위에서 `Studio`를 관리 파사드로 사용합니다. API 라우트는 이러한 정책을 중복으로 구현하는 대신 Studio 네임스페이스를 통해 세션을 시작하고, 크리처와 채팅하고, 설정을 조회하고, 저장된 세션을 재개합니다. 직접 서버를 만든다면 동일한 형태를 따르세요:
 
 ```python
 from kohakuterrarium import Studio
@@ -302,11 +294,11 @@ print(studio.engine.status(cid))
 await studio.sessions.stop(session.session_id)
 ```
 
-For the FastAPI handlers themselves, dependency helpers provide the per-process `Studio` / `Terrarium` objects. Route handlers should delegate to Studio namespaces for catalog, identity, active-session, persistence, attach, and editor policy.
+FastAPI 핸들러 자체에서는 의존성 헬퍼가 프로세스별 `Studio` / `Terrarium` 객체를 제공합니다. 라우트 핸들러는 카탈로그, 아이덴티티, 활성 세션, 영속성, attach, 에디터 정책을 Studio 네임스페이스에 위임해야 합니다.
 
-## Stopping cleanly
+## 깔끔하게 중지하기
 
-Always pair `start()` with `stop()`:
+항상 `start()`를 `stop()`과 짝지으세요:
 
 ```python
 agent = Agent.from_path("...")
@@ -317,17 +309,17 @@ finally:
     await agent.stop()
 ```
 
-Or use `Terrarium`, `Studio`, or `compose.agent()` as async context managers where appropriate.
+또는 적절한 경우 `Terrarium`, `Studio`, `compose.agent()`를 비동기 컨텍스트 매니저로 사용하세요.
 
-Interrupts are safe from any asyncio task:
+인터럽트는 어느 asyncio 태스크에서든 안전합니다:
 
 ```python
-agent.interrupt()           # non-blocking
+agent.interrupt()           # 논블로킹
 ```
 
-The controller checks its interrupt flag between LLM streaming steps.
+컨트롤러는 LLM 스트리밍 단계 사이에서 인터럽트 플래그를 확인합니다.
 
-## Custom session / environment
+## 커스텀 세션 / 환경
 
 ```python
 from kohakuterrarium.core.session import Session
@@ -340,9 +332,9 @@ session.extra["db"] = my_db_connection
 agent = Agent.from_path("...", session=session, environment=env)
 ```
 
-Anything you put in `session.extra` is accessible to tools via `ToolContext.session`.
+`session.extra`에 넣는 것은 무엇이든 `ToolContext.session`을 통해 도구에서 접근할 수 있습니다.
 
-## Attaching session persistence
+## 세션 영속성 연결
 
 ```python
 from kohakuterrarium.session.store import SessionStore
@@ -358,13 +350,11 @@ store.init_meta(
 agent.attach_session_store(store)
 ```
 
-For simple cases `Terrarium(session_dir=...)` handles this automatically — pass `session_dir=` to the engine and it attaches a per-graph store on `attach_session`.
+단순한 경우에는 `Terrarium(session_dir=...)`가 이를 자동으로 처리합니다. 엔진에 `session_dir=`를 전달하면 `attach_session` 시 그래프별 스토어를 연결합니다.
 
-If your agent generates binary artifacts (for example provider-native images),
-attach the session store before the run so those artifacts can be persisted
-beside the session file under `<session>.artifacts/`.
+에이전트가 바이너리 산출물(예: 프로바이더 네이티브 이미지)을 생성한다면, 실행 전에 세션 스토어를 연결하여 해당 산출물이 세션 파일 옆 `<session>.artifacts/` 아래에 영속화될 수 있도록 하세요.
 
-## Testing
+## 테스트
 
 ```python
 from kohakuterrarium.testing.agent import TestAgentBuilder
@@ -385,18 +375,18 @@ assert "Done" in env.output.all_text
 assert env.llm.call_count == 2
 ```
 
-`ScriptedLLM` is deterministic; `OutputRecorder` captures chunks/writes/activities for assertions.
+`ScriptedLLM`은 결정론적이고, `OutputRecorder`는 어서션을 위해 청크/쓰기/활동을 캡처합니다.
 
-## Troubleshooting
+## 문제 해결
 
-- **`await agent.run()` never returns.** `run()` is the full event loop; it exits when the input module closes (e.g. CLI gets EOF) or when a termination condition fires. Use `inject_input` + `stop` instead for one-shot interactions.
-- **Output handler not called.** Confirm `replace_default=True` if you don't want stdout as well; make sure the agent started before injecting.
-- **Hot-plugged creature never sees messages.** Use `engine.connect(sender, receiver, channel=...)` — the engine handles channel registration and trigger injection. Adding a creature with `add_creature` alone gives it a singleton graph with no inbound channels.
-- **`Creature.chat` appears to hang.** Another caller may be using the same creature; serialize access per creature, or start separate sessions/creatures per independent caller.
+- **`await agent.run()`이 반환되지 않음.** `run()`은 전체 이벤트 루프입니다. 입력 모듈이 닫히거나(예: CLI가 EOF를 받음) 종료 조건이 발동될 때 종료됩니다. 단발성 상호작용에는 대신 `inject_input` + `stop`을 사용하세요.
+- **출력 핸들러가 호출되지 않음.** stdout도 함께 원하지 않는다면 `replace_default=True`인지 확인하세요. 입력을 주입하기 전에 에이전트가 시작되었는지 확인하세요.
+- **핫플러그된 크리처가 메시지를 전혀 받지 못함.** `engine.connect(sender, receiver, channel=...)`를 사용하세요. 엔진이 채널 등록과 트리거 주입을 처리합니다. `add_creature`만으로 크리처를 추가하면 인바운드 채널이 없는 싱글톤 그래프가 주어집니다.
+- **`Creature.chat`이 멈춘 것처럼 보임.** 다른 호출자가 같은 크리처를 사용 중일 수 있습니다. 크리처별로 접근을 직렬화하거나, 독립적인 호출자마다 별도의 세션/크리처를 시작하세요.
 
-## See also
+## 함께 보기
 
-- [Composition](composition.md) — Python-side multi-agent pipelines.
-- [Custom Modules](custom-modules.md) — write the tools/inputs/outputs you wire in.
-- [Reference / Python API](../reference/python.md) — exhaustive signatures.
-- [examples/code/](../../examples/code/) — runnable scripts for each pattern.
+- [컴포지션](composition.md) — Python 측 멀티 에이전트 파이프라인.
+- [커스텀 모듈](custom-modules.md) — 와이어링할 도구/입력/출력을 작성하기.
+- [레퍼런스 / Python API](../reference/python.md) — 빠짐없는 시그니처.
+- [examples/code/](../../examples/code/) — 각 패턴을 위한 실행 가능한 스크립트.

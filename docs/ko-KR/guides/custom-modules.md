@@ -1,39 +1,39 @@
 ---
-title: Custom modules
-summary: Write and register custom inputs, triggers, tools, outputs, and sub-agents against the module protocols.
+title: 커스텀 모듈
+summary: 모듈 프로토콜에 맞춰 커스텀 입력, 트리거, 도구, 출력, 서브에이전트를 작성하고 등록합니다.
 tags:
   - guides
   - extending
   - module
 ---
 
-# Custom Modules
+# 커스텀 모듈
 
-For readers writing their own tools, inputs, outputs, triggers, or sub-agents.
+직접 도구, 입력, 출력, 트리거, 서브에이전트를 작성하려는 독자를 위한 문서입니다.
 
-Every extensible surface in KohakuTerrarium is a Python protocol. You implement the protocol, point config at your module, the framework does the rest. No framework source edits required.
+KohakuTerrarium의 모든 확장 가능한 표면은 Python 프로토콜입니다. 프로토콜을 구현하고 설정이 자신의 모듈을 가리키게 하면, 나머지는 프레임워크가 처리합니다. 프레임워크 소스를 수정할 필요는 없습니다.
 
-Concept primer: [modules](../concepts/modules/README.md), and the per-module pages under `../concepts/modules/`.
+개념 입문: [모듈](../concepts/modules/README.md), 그리고 `../concepts/modules/` 아래의 모듈별 페이지.
 
-## Shape of a custom module
+## 커스텀 모듈의 형태
 
-Each module lives in a Python file (anywhere you like — usually under your creature folder or inside a package). The config points at `module: ./path/to/file.py` + `class: YourClass`. (The YAML key is `class` for every module kind. Plugins also accept `class_name` for back-compat; see [Plugins](plugins.md).)
+각 모듈은 Python 파일 안에 존재합니다(원하는 어디든 — 보통 크리처(creature) 폴더 아래나 패키지 안). 설정은 `module: ./path/to/file.py` + `class: YourClass`로 모듈을 가리킵니다. (YAML 키는 모든 모듈 종류에서 `class`입니다. 플러그인은 하위 호환을 위해 `class_name`도 받습니다. [플러그인](plugins.md)을 참고하세요.)
 
-All five module kinds use the same wiring pattern. They differ only in the protocol their class implements.
+다섯 가지 모듈 종류는 모두 동일한 와이어링 패턴을 사용합니다. 차이는 클래스가 구현하는 프로토콜뿐입니다.
 
-## Tools
+## 도구
 
-Contract (`kohakuterrarium.modules.tool.base`):
+계약(`kohakuterrarium.modules.tool.base`):
 
-- subclass `BaseTool`
-- implement `tool_name`, `description`, and `_execute(args, **kwargs) -> ToolResult`
-- set `needs_context = True` if you want `context=ToolContext`
-- optionally override `execution_mode`
-- optionally provide `prompt_contribution()` for a short prompt hint
-- optionally mark `is_concurrency_safe = False` if this tool should be serialized against other unsafe tools
-- optionally override `get_full_documentation()` (loaded by the `info` framework command)
+- `BaseTool`를 서브클래싱
+- `tool_name`, `description`, `_execute(args, **kwargs) -> ToolResult`를 구현
+- `context=ToolContext`를 원하면 `needs_context = True`로 설정
+- 선택적으로 `execution_mode`를 오버라이드
+- 선택적으로 짧은 프롬프트 힌트를 위한 `prompt_contribution()`을 제공
+- 이 도구가 다른 안전하지 않은 도구들에 대해 직렬화되어야 한다면 선택적으로 `is_concurrency_safe = False`로 표시
+- 선택적으로 `get_full_documentation()`을 오버라이드(`info` 프레임워크 명령으로 로드됨)
 
-Minimal tool:
+최소 도구:
 
 ```python
 # tools/my_tool.py
@@ -57,7 +57,7 @@ class MyTool(BaseTool):
         return ToolResult(output=f"Did the thing to {target}.")
 ```
 
-Config:
+설정:
 
 ```yaml
 tools:
@@ -67,21 +67,17 @@ tools:
     class: MyTool
 ```
 
-Tool execution modes (set via `BaseTool.execution_mode`):
+도구 실행 모드(`BaseTool.execution_mode`로 설정):
 
-- **direct** — awaited within the turn, result becomes a `tool_complete` event.
-- **background** — submitted, returns a job id; result arrives later.
-- **stateful** — generator-like, yields intermediate results over multiple turns.
+- **direct** — 턴 안에서 await되며, 결과가 `tool_complete` 이벤트가 됩니다.
+- **background** — 제출되면 job id를 반환하고, 결과는 나중에 도착합니다.
+- **stateful** — 제너레이터처럼 동작하며, 여러 턴에 걸쳐 중간 결과를 yield합니다.
 
-Concurrency is a separate knob: set `is_concurrency_safe = False` on tools
-that mutate shared state unsafely (destructive shell commands, writes to the
-same resource, etc.). The executor will serialize those behind one shared lock.
+동시성은 별개의 손잡이입니다. 공유 상태를 안전하지 않게 변경하는 도구(파괴적인 셸 명령, 동일 리소스에 대한 쓰기 등)에는 `is_concurrency_safe = False`를 설정하세요. 실행기는 그런 도구들을 하나의 공유 락 뒤에서 직렬화합니다.
 
-Provider-native tools are a different category again. If you build one, set
-`is_provider_native = True` and `provider_support = frozenset({...})`; the
-executor will skip it and the provider will handle it on the wire.
+프로바이더 네이티브 도구는 또 다른 범주입니다. 그런 도구를 만든다면 `is_provider_native = True`와 `provider_support = frozenset({...})`를 설정하세요. 실행기는 이를 건너뛰고, 프로바이더가 와이어 상에서 처리합니다.
 
-Testing:
+테스트:
 
 ```python
 from kohakuterrarium.testing.agent import TestAgentBuilder
@@ -95,14 +91,14 @@ await env.inject("do it")
 assert "Did the thing to x" in env.output.all_text
 ```
 
-## Inputs
+## 입력
 
-Contract (`kohakuterrarium.modules.input.base`):
+계약(`kohakuterrarium.modules.input.base`):
 
 - `async start()` / `async stop()`
 - `async get_input() -> TriggerEvent | None`
 
-Return `None` when input is exhausted (triggers agent shutdown).
+입력이 소진되면 `None`을 반환합니다(에이전트 종료를 트리거함).
 
 ```python
 # inputs/line_file.py
@@ -126,7 +122,7 @@ class LineFileInput(BaseInputModule):
         async with aiofiles.open(self.path) as f:
             async for line in f:
                 await self._lines.put(line.strip())
-        await self._lines.put(None)  # sentinel
+        await self._lines.put(None)  # 센티널
 
     async def get_input(self) -> TriggerEvent | None:
         line = await self._lines.get()
@@ -139,7 +135,7 @@ class LineFileInput(BaseInputModule):
             self._task.cancel()
 ```
 
-Config:
+설정:
 
 ```yaml
 input:
@@ -150,17 +146,17 @@ input:
     path: ./tasks.txt
 ```
 
-## Outputs
+## 출력
 
-Contract (`kohakuterrarium.modules.output.base`):
+계약(`kohakuterrarium.modules.output.base`):
 
 - `async start()`, `async stop()`
-- `async write(content: str)` — complete message
-- `async write_stream(chunk: str)` — streaming chunk
+- `async write(content: str)` — 완성된 메시지
+- `async write_stream(chunk: str)` — 스트리밍 청크
 - `async flush()`
 - `async on_processing_start()`, `async on_processing_end()`
-- `def on_activity(activity_type: str, detail: str)` — tool/subagent events
-- optional `async on_user_input(text)`, `async on_resume(events)`
+- `def on_activity(activity_type: str, detail: str)` — 도구/서브에이전트 이벤트
+- 선택: `async on_user_input(text)`, `async on_resume(events)`
 
 ```python
 # outputs/discord.py
@@ -199,7 +195,7 @@ class DiscordWebhookOutput(BaseOutputModule):
         pass
 ```
 
-Config:
+설정:
 
 ```yaml
 output:
@@ -210,7 +206,7 @@ output:
     webhook_url: "${DISCORD_WEBHOOK}"
 ```
 
-Or as a named side-channel (main output stays stdout, tools can route here):
+또는 이름이 붙은 사이드 채널로(메인 출력은 stdout로 유지되고, 도구가 여기로 라우팅할 수 있음):
 
 ```yaml
 output:
@@ -223,16 +219,16 @@ output:
       options: { webhook_url: "${DISCORD_WEBHOOK}" }
 ```
 
-## Triggers
+## 트리거
 
-Contract (`kohakuterrarium.modules.trigger.base`):
+계약(`kohakuterrarium.modules.trigger.base`):
 
 - `async wait_for_trigger() -> TriggerEvent | None`
-- optional `async _on_start()`, `async _on_stop()`
-- optional class attrs: `resumable`, `universal`
-- if `resumable`: `to_resume_dict()` / `from_resume_dict()`
+- 선택: `async _on_start()`, `async _on_stop()`
+- 선택적 클래스 속성: `resumable`, `universal`
+- `resumable`인 경우: `to_resume_dict()` / `from_resume_dict()`
 
-Minimal timer:
+최소 타이머:
 
 ```python
 # triggers/timer.py
@@ -256,7 +252,7 @@ class TimerTrigger(BaseTrigger):
         return {"interval": self.interval, "prompt": self.prompt}
 ```
 
-Config:
+설정:
 
 ```yaml
 triggers:
@@ -267,11 +263,11 @@ triggers:
     prompt: "Check the dashboard."
 ```
 
-`universal: True` marks the class as setup-able by the agent. Fill in `setup_tool_name`, `setup_description`, `setup_param_schema`, and (optionally) `setup_full_doc` on the class; declare an entry under `tools:` with `type: trigger` and `name: <setup_tool_name>` in the creature config. The framework wraps the class as a tool named after `setup_tool_name`, and calling it installs the trigger in the background via the agent's `TriggerManager`.
+`universal: True`는 그 클래스를 에이전트가 설정할 수 있는 대상으로 표시합니다. 클래스에 `setup_tool_name`, `setup_description`, `setup_param_schema`, 그리고 (선택적으로) `setup_full_doc`을 채우고, 크리처 설정의 `tools:` 아래에 `type: trigger`와 `name: <setup_tool_name>`을 가진 항목을 선언하세요. 프레임워크는 그 클래스를 `setup_tool_name`을 따 명명한 도구로 감싸며, 이를 호출하면 에이전트의 `TriggerManager`를 통해 백그라운드에서 트리거가 설치됩니다.
 
-## Sub-agents
+## 서브에이전트
 
-Sub-agents are defined by `SubAgentConfig` (a config dataclass) — you rarely subclass `SubAgent` directly. The usual pattern is to ship a Python module exporting a config object:
+서브에이전트는 `SubAgentConfig`(설정 데이터클래스)로 정의됩니다 — `SubAgent`를 직접 서브클래싱하는 경우는 드뭅니다. 일반적인 패턴은 설정 객체를 export하는 Python 모듈을 제공하는 것입니다:
 
 ```python
 # subagents/specialist.py
@@ -298,7 +294,7 @@ SPECIALIST_CONFIG = SubAgentConfig(
 )
 ```
 
-Config:
+설정:
 
 ```yaml
 subagents:
@@ -308,8 +304,7 @@ subagents:
     config: SPECIALIST_CONFIG
 ```
 
-For many specialists, a Python module is unnecessary. Inline the same config in
-YAML by omitting `module` and `config`:
+많은 전문 서브에이전트의 경우 Python 모듈은 불필요합니다. `module`과 `config`를 생략하여 동일한 설정을 YAML에 인라인으로 작성하세요:
 
 ```yaml
 subagents:
@@ -327,11 +322,11 @@ subagents:
           tool_call_budget: [75, 100]
 ```
 
-For a sub-agent that wraps an entire custom agent (e.g. a different framework, or a Python-first implementation), subclass `SubAgent` and implement `async run(input_text) -> SubAgentResult`. See [concepts/modules/sub-agent](../concepts/modules/sub-agent.md).
+전체 커스텀 에이전트(예: 다른 프레임워크, 또는 Python 우선 구현)를 감싸는 서브에이전트의 경우, `SubAgent`를 서브클래싱하고 `async run(input_text) -> SubAgentResult`를 구현하세요. [concepts/modules/sub-agent](../concepts/modules/sub-agent.md)를 참고하세요.
 
-## Packaging custom modules
+## 커스텀 모듈 패키징
 
-Drop them inside a package:
+패키지 안에 넣으세요:
 
 ```
 my-pack/
@@ -359,13 +354,13 @@ python_dependencies:
   - httpx>=0.27
 ```
 
-Now other configs can reference `type: package` and the framework pulls the class from `my_pack.tools.my_tool:MyTool`.
+이제 다른 설정에서 `type: package`를 참조할 수 있으며, 프레임워크가 `my_pack.tools.my_tool:MyTool`에서 클래스를 가져옵니다.
 
-See [Packages](packages.md).
+[패키지](packages.md)를 참고하세요.
 
-## Testing custom modules
+## 커스텀 모듈 테스트
 
-`TestAgentBuilder` from `kohakuterrarium.testing` gives you a full agent with a `ScriptedLLM` and an `OutputRecorder`. You can inject your module directly:
+`kohakuterrarium.testing`의 `TestAgentBuilder`는 `ScriptedLLM`과 `OutputRecorder`가 딸린 완전한 에이전트를 제공합니다. 자신의 모듈을 직접 주입할 수 있습니다:
 
 ```python
 from kohakuterrarium.testing.agent import TestAgentBuilder
@@ -380,18 +375,18 @@ await env.inject("...")
 assert env.output.all_text == "..."
 ```
 
-For triggers: use `EventRecorder` and verify `TriggerEvent` shape.
+트리거의 경우: `EventRecorder`를 사용하고 `TriggerEvent` 형태를 검증하세요.
 
-## Troubleshooting
+## 문제 해결
 
-- **Module not found.** `module:` paths are relative to the creature folder. Use absolute paths if that's ambiguous.
-- **Tool isn't in the prompt.** Check `kt info path/to/creature`. The tool is probably silently rejected — confirm the YAML `class:` value matches the actual class name in the module. (The YAML key is `class`, not `class_name`; plugins also accept `class_name` for back-compat, but tools/inputs/outputs/triggers/sub-agents require `class`.)
-- **`needs_context=True` but `context` is `None` in tests.** `TestAgentBuilder` provides a context; make sure you called `.with_session(...)` if you need channels or scratchpad.
-- **Trigger doesn't resume.** Set `resumable = True` on the class and implement `to_resume_dict()`.
+- **모듈을 찾을 수 없음.** `module:` 경로는 크리처 폴더를 기준으로 한 상대 경로입니다. 모호하다면 절대 경로를 사용하세요.
+- **도구가 프롬프트에 없음.** `kt info path/to/creature`를 확인하세요. 도구가 조용히 거부되었을 가능성이 높습니다 — YAML의 `class:` 값이 모듈 안 실제 클래스 이름과 일치하는지 확인하세요. (YAML 키는 `class_name`이 아니라 `class`입니다. 플러그인은 하위 호환을 위해 `class_name`도 받지만, 도구/입력/출력/트리거/서브에이전트는 `class`를 요구합니다.)
+- **`needs_context=True`인데 테스트에서 `context`가 `None`임.** `TestAgentBuilder`가 컨텍스트를 제공합니다. 채널이나 스크래치패드가 필요하다면 `.with_session(...)`을 호출했는지 확인하세요.
+- **트리거가 재개되지 않음.** 클래스에 `resumable = True`를 설정하고 `to_resume_dict()`를 구현하세요.
 
-## See also
+## 함께 보기
 
-- [Plugins](plugins.md) — for behaviour at the *seams* between modules (pre/post hooks).
-- [Packages](packages.md) — shipping modules for reuse.
-- [Reference / Python API](../reference/python.md) — `BaseTool`, `BaseInputModule`, `BaseOutputModule`, `BaseTrigger`, `SubAgentConfig`.
-- [Concepts / modules](../concepts/modules/README.md) — one page per module.
+- [플러그인](plugins.md) — 모듈 *이음새*에서의 동작(pre/post 훅).
+- [패키지](packages.md) — 재사용을 위한 모듈 배포.
+- [레퍼런스 / Python API](../reference/python.md) — `BaseTool`, `BaseInputModule`, `BaseOutputModule`, `BaseTrigger`, `SubAgentConfig`.
+- [개념 / 모듈](../concepts/modules/README.md) — 모듈당 한 페이지.

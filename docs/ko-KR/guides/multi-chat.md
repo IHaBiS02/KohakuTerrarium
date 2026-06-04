@@ -1,86 +1,53 @@
-# Multi-chat groups
+# 멀티 채팅 그룹
 
-KohakuTerrarium's chat panel can be split into multiple side-by-side
-tab groups, VSCode-style. Each *group* is a full chat surface — its
-own tab strip, active tab, transcript, and composer. Drag a tab to
-move it between groups; drag a tab to the edge of a group to split.
+KohakuTerrarium의 채팅 패널은 VSCode 스타일로 여러 개의 나란히 놓인 탭 그룹으로 분할할 수 있습니다. 각 *그룹*은 완전한 채팅 표면입니다 — 자체 탭 스트립, 활성 탭, 트랜스크립트, 작성기를 갖습니다. 탭을 드래그하면 그룹 사이로 옮길 수 있고, 탭을 그룹 가장자리로 드래그하면 분할됩니다.
 
-This is useful when a terrarium hosts several creatures and you want
-to watch (or talk to) more than one at a time:
+테라리움이 여러 크리처(creature)를 호스팅하고 있고 한 번에 둘 이상을 지켜보거나(또는 대화하고) 싶을 때 유용합니다:
 
-- Pin `developer` to one group while `reviewer` and `tester` scroll
-  in adjacent groups.
-- Park a `ch:hub` channel transcript beside its producing creature
-  to confirm exactly what gets broadcast.
-- Drive a `coordinator` while the `searcher` and `analyst` workers
-  stream their progress in separate panels.
+- `developer`를 한 그룹에 고정해 두고, `reviewer`와 `tester`가 인접한 그룹에서 스크롤되도록 합니다.
+- `ch:hub` 채널 트랜스크립트를 그것을 생성하는 크리처 옆에 두어, 정확히 무엇이 브로드캐스트되는지 확인합니다.
+- `coordinator`를 구동하면서 `searcher`와 `analyst` 워커가 별도의 패널에서 진행 상황을 스트리밍하도록 합니다.
 
-Multi-chat groups are **always available** — there is no flag, no
-opt-in, no toggle. Users who never drag a tab see exactly one group
-with one tab strip (visually identical to before this feature), but
-the gestures below are live the whole time. Drag a tab to split.
+멀티 채팅 그룹은 **항상 사용 가능**합니다 — 플래그도, 옵트인도, 토글도 없습니다. 탭을 한 번도 드래그하지 않는 사용자에게는 탭 스트립 하나를 가진 단 하나의 그룹이 보이지만(이 기능 이전과 시각적으로 동일), 아래의 제스처는 내내 살아 있습니다. 탭을 드래그해 분할하세요.
 
-## Splitting
+## 분할
 
-Every chat tab supports two split gestures:
+모든 채팅 탭은 두 가지 분할 제스처를 지원합니다:
 
-- **Right-click a tab** → *Split right* / *Split down* / *Move to
-  new group*. The tab moves into a freshly created sibling group;
-  the original group keeps its remaining tabs.
-- **Drag a tab** to:
-  - another group's tab strip → the tab moves into that group;
-  - the *center* of another group's bubble → same (append-to-end);
-  - the *left / right / top / bottom* 25 % edge zone of any group's
-    bubble → the target group splits in that direction with the
-    moved tab in the new sibling.
+- **탭 우클릭** → *오른쪽으로 분할* / *아래로 분할* / *새 그룹으로 이동*. 탭이 새로 생성된 형제 그룹으로 이동하고, 원래 그룹은 남은 탭들을 유지합니다.
+- **탭을 드래그**하여:
+  - 다른 그룹의 탭 스트립으로 → 탭이 해당 그룹으로 이동합니다.
+  - 다른 그룹 버블의 *중앙*으로 → 동일(끝에 추가).
+  - 임의 그룹 버블의 *왼쪽 / 오른쪽 / 위 / 아래* 25% 가장자리 영역으로 → 대상 그룹이 그 방향으로 분할되고 이동된 탭이 새 형제에 들어갑니다.
 
-A drop-zone tint shows up while you hover. Press *Escape* to cancel
-a drag mid-motion.
+호버하는 동안 드롭 영역 틴트가 표시됩니다. 드래그 도중 *Escape*를 누르면 취소됩니다.
 
-## Closing
+## 닫기
 
-- *Close tab* (the `×` on a tab header, or right-click → *Close
-  tab*) removes the tab from every group it appears in. If a group
-  empties as a result it collapses and the sibling promotes.
-- Right-click a group's empty area → *Close group* removes the
-  whole group. If only one group remains, *Close group* falls back
-  to disabling multi-group mode for this scope.
+- *탭 닫기*(탭 헤더의 `×`, 또는 우클릭 → *탭 닫기*)는 해당 탭이 나타나는 모든 그룹에서 탭을 제거합니다. 그 결과 그룹이 비게 되면 접히고 형제가 승격됩니다.
+- 그룹의 빈 영역 우클릭 → *그룹 닫기*는 그룹 전체를 제거합니다. 그룹이 하나만 남아 있으면, *그룹 닫기*는 이 범위에 대해 멀티 그룹 모드를 비활성화하는 것으로 대체됩니다.
 
-## Keyboard shortcuts
+## 키보드 단축키
 
-| Key | Action |
+| 키 | 동작 |
 | --- | --- |
-| `Ctrl+\` | Split the focused group horizontally (new group on the right). |
-| `Ctrl+Alt+\` | Split the focused group vertically (new group on the bottom). |
-| `Ctrl+W` | Close the active tab in the focused group. |
-| `Ctrl+Shift+W` | Close the focused group (or disable multi-group when only one group remains). |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Cycle focus to the next / previous group in tree order. |
-| `Ctrl+1` … `Ctrl+9` | Focus the Nth group in tree order. |
+| `Ctrl+\` | 포커스된 그룹을 가로로 분할합니다(새 그룹이 오른쪽에). |
+| `Ctrl+Alt+\` | 포커스된 그룹을 세로로 분할합니다(새 그룹이 아래에). |
+| `Ctrl+W` | 포커스된 그룹의 활성 탭을 닫습니다. |
+| `Ctrl+Shift+W` | 포커스된 그룹을 닫습니다(그룹이 하나만 남았을 때는 멀티 그룹을 비활성화). |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | 트리 순서로 다음 / 이전 그룹으로 포커스를 순환합니다. |
+| `Ctrl+1` … `Ctrl+9` | 트리 순서로 N번째 그룹에 포커스합니다. |
 
-Shortcuts are swallowed when the focus is inside a text input or
-textarea, so you can still use `Ctrl+W` to delete a word in the
-composer (browser default).
+포커스가 텍스트 입력이나 textarea 안에 있을 때는 단축키가 가로채지지 않으므로, 작성기에서 `Ctrl+W`로 단어를 삭제하는(브라우저 기본 동작) 것은 여전히 가능합니다.
 
-## Persistence
+## 영속성
 
-The chat-internal split tree is per-scope (one creature / terrarium
-instance) and per-machine — it lives in `localStorage` under
-`kt.chat.groupTree.<scope>` with a `version: 1` envelope. Resuming
-the same session on a different machine starts with the default
-single-group layout. The conversation history itself is still
-session-scoped (the `.kohakutr` file) and is unaffected by the
-display layout.
+채팅 내부 분할 트리는 범위별(크리처 하나 / 테라리움 인스턴스 하나) 그리고 머신별입니다 — `localStorage`의 `kt.chat.groupTree.<scope>` 아래에 `version: 1` 엔벌로프로 저장됩니다. 같은 세션을 다른 머신에서 재개하면 기본 단일 그룹 레이아웃으로 시작합니다. 대화 기록 자체는 여전히 세션 범위(`.kohakutr` 파일)이며 표시 레이아웃의 영향을 받지 않습니다.
 
-## Limitations / not supported
+## 제한 / 미지원
 
-- **One WebSocket per scope.** Multiple groups onto the same
-  creature share the same stream — splits are purely a display
-  projection, never a wire-level fork.
-- **Branch view is per-tab, not per-group.** If two groups show the
-  same tab, both follow the same branch — same model as VSCode
-  "same file in two editor groups". Per-group branch override is
-  out of scope for now.
-- **Mobile / compact density** keeps the single-group layout. The
-  multi-group surface is a desktop affordance only.
-- **Floating windows.** No "drag group out into a new window" yet.
-- **Cross-group paste / forwarding.** Copy-paste suffices for now.
+- **범위당 WebSocket 하나.** 같은 크리처에 대한 여러 그룹은 동일한 스트림을 공유합니다 — 분할은 순전히 표시 투영일 뿐, 결코 와이어 수준의 포크가 아닙니다.
+- **브랜치 뷰는 그룹별이 아니라 탭별입니다.** 두 그룹이 같은 탭을 보여 주면 둘 다 같은 브랜치를 따릅니다 — VSCode의 "두 에디터 그룹에서 같은 파일"과 동일한 모델입니다. 그룹별 브랜치 재정의는 현재로서는 범위 밖입니다.
+- **모바일 / 컴팩트 밀도**는 단일 그룹 레이아웃을 유지합니다. 멀티 그룹 표면은 데스크톱 전용 기능입니다.
+- **플로팅 창.** 아직 "그룹을 새 창으로 드래그해 빼내기"는 없습니다.
+- **그룹 간 붙여넣기 / 전달.** 현재로서는 복사-붙여넣기로 충분합니다.

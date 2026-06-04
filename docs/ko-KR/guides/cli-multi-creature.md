@@ -1,26 +1,26 @@
 ---
-title: Rich CLI multi-creature
-summary: Working with a multi-creature terrarium in `kt run --mode cli` — roster, focus switching, @name retargeting, slash commands, and the Ctrl+A overlay.
+title: Rich CLI 멀티 크리처
+summary: "`kt run --mode cli`에서 멀티 크리처 테라리움 다루기 — 로스터, 포커스 전환, @name 재지정, 슬래시 명령, Ctrl+A 오버레이."
 tags:
   - guides
   - cli
   - terrarium
 ---
 
-# Rich CLI multi-creature
+# Rich CLI 멀티 크리처
 
-`kt run --mode cli` opens the rich inline CLI. With a single-creature
-config nothing changes from 1.4 — you get the bordered input box,
-live region, slash commands, prompt-toolkit history. With a
-**multi-creature terrarium**, the CLI surfaces every creature in a
-**roster row** above the input and gives you focus switching,
-per-creature drafts, `@name` retargeting, and topology-aware slash
-commands.
+`kt run --mode cli`는 rich 인라인 CLI를 엽니다. 단일 크리처(creature)
+설정에서는 1.4와 달라지는 것이 없습니다 — 테두리가 있는 입력
+상자, 라이브 영역, 슬래시 명령, prompt-toolkit 히스토리를 그대로
+얻습니다. **멀티 크리처 테라리움**에서는 CLI가 입력 위에
+**로스터 행(roster row)**으로 모든 크리처를 표면화하고, 포커스
+전환, 크리처별 초안, `@name` 재지정, 토폴로지 인식 슬래시 명령을
+제공합니다.
 
-## The roster
+## 로스터
 
-When more than one creature is loaded, a single horizontal row
-appears just above the input box:
+크리처가 둘 이상 로드되면, 입력 상자 바로 위에 단일 수평 행이
+나타납니다:
 
 ```
   ┌─ Creatures ─────────────────────────────────────────────────────┐
@@ -29,24 +29,24 @@ appears just above the input box:
   [clawd]> _
 ```
 
-Each slot is `<focus-marker><name> <glyph> <activity>`:
+각 슬롯은 `<focus-marker><name> <glyph> <activity>` 형태입니다:
 
-| Glyph | State | Meaning |
+| 글리프 | 상태 | 의미 |
 |---|---|---|
-| `●` | working | LLM generating or a tool/sub-agent is running |
-| `○` | idle | nothing in flight |
-| `⚠` | waiting | the creature is asking you (`ask_user`, permgate) |
-| `✗` | failed | last turn ended with an exception |
-| `■` | stopped | explicitly stopped |
+| `●` | working | LLM이 생성 중이거나 도구/서브에이전트가 실행 중 |
+| `○` | idle | 진행 중인 것 없음 |
+| `⚠` | waiting | 크리처가 사용자에게 묻고 있음 (`ask_user`, permgate) |
+| `✗` | failed | 마지막 턴이 예외로 끝남 |
+| `■` | stopped | 명시적으로 중지됨 |
 
-The `▸` arrow marks the **focused** creature — the one your input
-goes to. When a creature you're not focused on has new activity since
-you last viewed it, a `●N` badge appears next to its name.
+`▸` 화살표는 **포커스된** 크리처 — 즉 사용자의 입력이 향하는
+대상 — 를 표시합니다. 포커스되지 않은 크리처가 마지막으로 본
+이후 새로운 활동을 가지면, 이름 옆에 `●N` 배지가 나타납니다.
 
-### When the terminal is narrow
+### 터미널이 좁을 때
 
-If there's no room for every creature, idle / stopped ones collapse
-to a count:
+모든 크리처를 표시할 공간이 없으면, idle / stopped 크리처는
+개수로 접힙니다:
 
 ```
   ┌─ Creatures ─────────────────────────────────────────────────────┐
@@ -55,85 +55,87 @@ to a count:
   └─────────────────────────────────────────────────────────────────┘
 ```
 
-Working and waiting creatures always stay visible by name (those are
-the ones that need your attention).
+working과 waiting 크리처는 항상 이름으로 표시된 채 유지됩니다(주의를
+필요로 하는 것들이기 때문입니다).
 
-## Focus switching
+## 포커스 전환
 
-| Key | What it does |
+| 키 | 동작 |
 |---|---|
-| `Tab` | Focus next creature |
-| `Shift+Tab` | Focus previous creature |
-| `Ctrl+A` | Open agent overlay (see below) |
+| `Tab` | 다음 크리처로 포커스 |
+| `Shift+Tab` | 이전 크리처로 포커스 |
+| `Ctrl+A` | 에이전트 오버레이 열기(아래 참조) |
 
-When you switch focus, the rich CLI gives you a **full context
-swap** — you see only the newly-focused creature's history, not an
-interleaved log of every creature:
+포커스를 전환하면, rich CLI는 **전체 컨텍스트 교체**를 제공합니다 —
+모든 크리처의 인터리브된 로그가 아니라, 새로 포커스된 크리처의
+히스토리만 보게 됩니다:
 
-- The input prompt prefix changes: `[clawd]> ` → `[physics]> `
-- The live region (in-flight streaming + active tools) swaps to the
-  new creature's buffer
-- The **footer** repaints from the new creature's agent — model name,
-  context-size budget, token totals all reflect what `physics` is
-  actually running, not what `clawd` was running
-- **Your in-progress input draft stays with the creature you were
-  targeting** — switch back, your half-written message is still there
-- **The terminal scrollback is wiped and replayed**: every committed
-  message, tool result panel, and notice for the new creature is
-  re-emitted into scrollback. PgUp / mouse scroll then see only that
-  creature's history. The shared interleaved log is gone — Tab is a
-  true context switch, not a peek.
+- 입력 프롬프트 접두사가 바뀝니다: `[clawd]> ` → `[physics]> `
+- 라이브 영역(진행 중인 스트리밍 + 활성 도구)이 새 크리처의
+  버퍼로 교체됩니다
+- **푸터**가 새 크리처의 에이전트로부터 다시 그려집니다 — 모델
+  이름, 컨텍스트 크기 예산, 토큰 합계 모두가 `clawd`가 실행하던
+  것이 아니라 `physics`가 실제로 실행 중인 것을 반영합니다
+- **진행 중이던 입력 초안은 대상이던 크리처에 그대로
+  남습니다** — 다시 전환하면, 절반쯤 작성한 메시지가 여전히 거기
+  있습니다
+- **터미널 스크롤백이 지워지고 다시 재생됩니다**: 새 크리처에
+  대한 모든 커밋된 메시지, 도구 결과 패널, 알림이 스크롤백으로
+  다시 방출됩니다. 그 후 PgUp / 마우스 스크롤은 그 크리처의
+  히스토리만 봅니다. 공유 인터리브 로그는 사라집니다 — Tab은
+  엿보기가 아니라 진정한 컨텍스트 전환입니다.
 
-The redraw is driven by a per-creature commit log captured in memory
-as the conversation runs. Streaming text that hasn't finished yet
-isn't captured (it's still in the live region of the creature that
-produced it), but everything committed to scrollback — user messages,
-finished assistant turns, tool blocks, sub-agent panels — replays
-faithfully on each switch.
+다시 그리기는 대화가 진행되면서 메모리에 캡처되는 크리처별 커밋
+로그에 의해 구동됩니다. 아직 끝나지 않은 스트리밍 텍스트는
+캡처되지 않지만(그것을 생성한 크리처의 라이브 영역에 여전히
+있음), 스크롤백에 커밋된 모든 것 — 사용자 메시지, 완료된
+어시스턴트 턴, 도구 블록, 서브에이전트 패널 — 은 전환할 때마다
+충실하게 재생됩니다.
 
-A natural consequence: long sessions with many creatures means each
-Tab triggers a real screen redraw. For a few hundred turns this is
-imperceptible; for very long sessions, switching is the slowest
-interactive action in the CLI.
+자연스러운 귀결: 많은 크리처가 있는 긴 세션에서는 각 Tab이 실제
+화면 다시 그리기를 유발합니다. 수백 턴 정도까지는 감지할 수
+없지만, 매우 긴 세션에서는 전환이 CLI에서 가장 느린 대화형
+동작입니다.
 
-## `@name` retargeting
+## `@name` 재지정
 
-To send a single message to a creature without changing focus, prefix
-the input with `@<name>`:
+포커스를 바꾸지 않고 단일 메시지를 한 크리처에 보내려면, 입력
+앞에 `@<name>`을 붙이세요:
 
 ```
   [clawd]> @physics what's the collision check returning?
-                ↑ goes to physics, focus stays on clawd
+                ↑ physics로 향함, 포커스는 clawd에 남음
 ```
 
-`@all <msg>` broadcasts to every creature, but only when the focused
-creature is **privileged** (recipe-root or user-spawned top-level).
+`@all <msg>`는 모든 크리처로 브로드캐스트하지만, 포커스된
+크리처가 **특권(privileged)**일 때(recipe-root 또는 사용자가
+스폰한 최상위)만 가능합니다.
 
-`@name` messages are recorded in the **recipient's** scrollback log,
-not the sender's — Tab to `physics` later and you'll see your question
-and physics's answer together rather than orphaned. `@all` broadcasts
-are recorded into every creature's log so each one carries the same
-visible context when you switch to it.
+`@name` 메시지는 보낸 쪽이 아니라 **수신자의** 스크롤백 로그에
+기록됩니다 — 나중에 `physics`로 Tab하면 질문과 physics의 답변이
+고아 상태가 아니라 함께 보입니다. `@all` 브로드캐스트는 모든
+크리처의 로그에 기록되어, 전환할 때 각각이 동일한 가시적
+컨텍스트를 가지게 됩니다.
 
-## Slash commands
+## 슬래시 명령
 
-The pre-existing slash commands (`/clear`, `/model`, `/status`,
-`/scratchpad`, …) act on the **focused** creature. Topology-aware
-commands new in 1.5:
+기존 슬래시 명령(`/clear`, `/model`, `/status`, `/scratchpad`, …)은
+**포커스된** 크리처에 작용합니다. 1.5에서 새로 추가된 토폴로지
+인식 명령:
 
-| Command | What it does |
+| 명령 | 동작 |
 |---|---|
-| `/stop` | Stop the focused creature |
-| `/stop <name>` | Stop a specific creature |
-| `/start` / `/start <name>` | Start a stopped creature |
-| `/spawn <recipe>` | Spawn a new creature (privileged focus only) |
-| `/jobs` | List the focused creature's running jobs |
-| `/channels` | List channels the focused creature participates in |
-| `/scratchpad` | Show the focused creature's scratchpad |
+| `/stop` | 포커스된 크리처 중지 |
+| `/stop <name>` | 특정 크리처 중지 |
+| `/start` / `/start <name>` | 중지된 크리처 시작 |
+| `/spawn <recipe>` | 새 크리처 스폰(특권 포커스에서만) |
+| `/jobs` | 포커스된 크리처의 실행 중인 작업 목록 |
+| `/channels` | 포커스된 크리처가 참여하는 채널 목록 |
+| `/scratchpad` | 포커스된 크리처의 스크래치패드 표시 |
 
-## Ctrl+A — agent overlay
+## Ctrl+A — 에이전트 오버레이
 
-Press `Ctrl+A` to open a full-list overlay grouped by state:
+`Ctrl+A`를 눌러 상태별로 그룹화된 전체 목록 오버레이를 엽니다:
 
 ```
   ┌─ Agent view ───────────────────────────────────────────────────┐
@@ -156,36 +158,36 @@ Press `Ctrl+A` to open a full-list overlay grouped by state:
   └────────────────────────────────────────────────────────────────┘
 ```
 
-| Key | Action |
+| 키 | 동작 |
 |---|---|
-| `↑` / `↓` | Move selection |
-| `Space` | Peek selected creature (right pane preview, no focus change) |
-| `Enter` | Focus selected creature and close overlay |
-| `→` | (when peeking) promote peek to focus |
-| `Esc` | Close overlay |
-| _typing_ | Filter the list by name / activity (case-insensitive) |
+| `↑` / `↓` | 선택 이동 |
+| `Space` | 선택된 크리처 엿보기(오른쪽 창 미리 보기, 포커스 변경 없음) |
+| `Enter` | 선택된 크리처에 포커스하고 오버레이 닫기 |
+| `→` | (엿보는 중) 엿보기를 포커스로 승격 |
+| `Esc` | 오버레이 닫기 |
+| _입력_ | 이름 / 활동으로 목록 필터링(대소문자 구분 없음) |
 
-### Peek
+### 엿보기
 
-`Space` on a selected row opens a right-side panel showing the last
-30 seconds of that creature's output. **Typing while peek is open
-routes your message to the peeked creature** — handy for replying to
-an `ask_user` prompt without changing focus.
+선택된 행에서 `Space`를 누르면 해당 크리처 출력의 지난 30초를
+보여주는 오른쪽 패널이 열립니다. **엿보기가 열린 동안 입력하면
+엿본 크리처로 메시지가 라우팅됩니다** — 포커스를 바꾸지 않고
+`ask_user` 프롬프트에 답하기에 편리합니다.
 
-## When to use this vs other frontends
+## 다른 프론트엔드와 비교해 언제 이것을 쓸까
 
-| Want… | Use |
+| 원하는 것… | 사용 |
 |---|---|
-| Single-creature chat, fast, in scrollback | `kt run --mode cli` (this guide) |
-| Visual graph editor, multi-tab, web | `kt app` / `kt serve` (web UI) |
-| Tree of creatures, channel transcripts, mouse | `kt run --mode tui` (Textual) |
+| 단일 크리처 채팅, 빠름, 스크롤백 안에서 | `kt run --mode cli` (이 가이드) |
+| 시각적 그래프 에디터, 멀티 탭, 웹 | `kt app` / `kt serve` (웹 UI) |
+| 크리처 트리, 채널 트랜스크립트, 마우스 | `kt run --mode tui` (Textual) |
 
-The rich CLI's multi-creature surface is opinionated toward
-keyboard-first use; if you need visual topology editing or want to
-attach from a browser, the web UI is the right tool.
+rich CLI의 멀티 크리처 표면은 키보드 우선 사용을 지향합니다.
+시각적 토폴로지 편집이 필요하거나 브라우저에서 attach하고
+싶다면, 웹 UI가 적절한 도구입니다.
 
-## See also
+## 함께 보기
 
-- [`kt --help`](../../README.md) — full CLI reference
-- [CLI ↔ UI equivalents](cli-and-ui-equivalents.md) — every `kt` verb's UI surface
-- [Configuration guide](configuration.md) — what a terrarium recipe looks like
+- [`kt --help`](../../README.md) — 전체 CLI 레퍼런스
+- [CLI ↔ UI 대응](cli-and-ui-equivalents.md) — 모든 `kt` 동사의 UI 표면
+- [설정 가이드](configuration.md) — 테라리움 레시피가 어떻게 생겼는지
