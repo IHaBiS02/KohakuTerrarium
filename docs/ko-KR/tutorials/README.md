@@ -1,49 +1,34 @@
 ---
-title: Tutorials
-summary: Step-by-step walk-throughs that take you from zero to a running agent.
+title: 튜토리얼
+summary: 0에서 동작하는 에이전트까지 데려가는 단계별 따라하기 안내서입니다.
 tags:
   - tutorials
   - overview
 ---
 
-# Tutorials
+# 튜토리얼
 
-Tutorials are the guided path through KohakuTerrarium. Each one takes a
-single capability and walks it end-to-end. Read one per sitting; run the
-commands as you go.
+튜토리얼은 KohakuTerrarium을 안내된 경로로 통과하는 길입니다. 각 튜토리얼은 하나의 기능을 골라 처음부터 끝까지 따라갑니다. 한 번에 하나씩 읽고, 진행하면서 명령을 실행하세요.
 
-Guides answer focused "how do I do X" questions. Reference pages are
-lookup. Concept docs explain why things are shaped the way they are.
-Tutorials are the bridge: a concrete build that makes one idea click.
+가이드는 초점이 분명한 "X는 어떻게 하나요" 질문에 답합니다. 레퍼런스 페이지는 찾아보기용입니다. 개념 문서는 왜 지금과 같은 형태인지를 설명합니다. 튜토리얼은 그 사이를 잇는 다리입니다 — 하나의 아이디어를 확 이해하게 만드는 구체적인 빌드입니다.
 
-## Order
+## 순서
 
-1. [First Creature](first-creature.md) — install, log in, run, resume,
-   customise, add a tool. The single-agent loop end-to-end.
-2. [First Terrarium](first-terrarium.md) — wire two creatures together
-   with channels, watch the messages flow, meet the honest limits.
-3. [First Python Embedding](first-python-embedding.md) — drive a creature
-   from a Python script. Agents are values, not just CLIs.
-4. [First Custom Tool](first-custom-tool.md) — write a `BaseTool`
-   subclass, register it via config, have the LLM call it.
-5. [First Plugin](first-plugin.md) — add behaviour at the seams:
-   one prompt injector, one tool guard.
+1. [첫 크리처](first-creature.md) — 설치, 로그인, 실행, 재개, 커스터마이즈, 도구 추가. 단일 에이전트 루프를 처음부터 끝까지.
+2. [첫 테라리움](first-terrarium.md) — 채널로 두 크리처(creature)를 연결하고, 메시지가 흐르는 것을 지켜보며, 솔직한 한계를 마주합니다.
+3. [첫 Python 임베딩](first-python-embedding.md) — Python 스크립트에서 크리처를 구동합니다. 에이전트는 값(value)이지, 단순한 CLI가 아닙니다.
+4. [첫 커스텀 도구](first-custom-tool.md) — `BaseTool` 서브클래스를 작성하고, 설정으로 등록한 뒤, LLM이 호출하게 합니다.
+5. [첫 플러그인](first-plugin.md) — 이음새에 동작을 추가합니다: 프롬프트 인젝터 하나, 도구 가드 하나.
 
-## Once you're running on a server
+## 서버에서 실행하게 된 다음
 
-[Locking down your host](locking-down-your-host.md) — four ascending
-levels of auth, each 30 seconds away.  Start at Level 0 (do nothing
-on the desktop), climb to host token / admin password / multi-user
-as your situation demands.  Skip the theory in
-[Authentication](../guides/authentication.md) — this tutorial is the
-copy-paste path.
+[호스트 보안 강화하기](locking-down-your-host.md) — 점점 강해지는 네 단계의 인증, 각 단계는 30초 거리입니다. 단계 0(데스크톱에서는 아무것도 하지 않음)에서 시작해, 상황이 요구함에 따라 호스트 토큰 / 관리자 비밀번호 / 멀티 사용자로 올라가세요. [인증](../guides/authentication.md)의 이론은 건너뛰세요 — 이 튜토리얼이 복사-붙여넣기 경로입니다.
 
-## Where to go after
+## 그다음 갈 곳
 
-- [Creatures](../guides/creatures.md) — the full config surface.
-- [Terrariums](../guides/terrariums.md) — more advanced topologies.
-- [Custom modules](../guides/custom-modules.md) — beyond one tool.
-- [Plugins](../guides/plugins.md) — every hook, and when to use each.
-- [Programmatic usage](../guides/programmatic-usage.md) — the Python
-  surface in full.
-- [Concepts](../concepts/README.md) — the mental model this all rests on.
+- [크리처](../guides/creatures.md) — 전체 설정 표면.
+- [테라리움](../guides/terrariums.md) — 더 고급 토폴로지.
+- [커스텀 모듈](../guides/custom-modules.md) — 도구 하나를 넘어서.
+- [플러그인](../guides/plugins.md) — 모든 훅과, 각각을 언제 쓸지.
+- [프로그래밍 방식 사용](../guides/programmatic-usage.md) — Python 표면 전체.
+- [개념](../concepts/README.md) — 이 모든 것이 기반하는 멘탈 모델.

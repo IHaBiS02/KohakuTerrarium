@@ -1,38 +1,28 @@
 ---
-title: Your first plugin
-summary: Build a lifecycle plugin that hooks pre/post tool execution to gate or enrich calls.
+title: 첫 플러그인
+summary: 사전/사후 도구 실행에 훅하여 호출을 게이팅하거나 풍부하게 만드는 수명 주기 플러그인을 만듭니다.
 tags:
   - tutorials
   - plugin
   - extending
 ---
 
-# First Plugin
+# 첫 플러그인
 
-**Problem:** you need a behaviour that does not belong to any single
-module — inject context into every LLM call, or block a tool call
-pattern everywhere it appears. A new tool is the wrong shape. A new
-output module is the wrong shape. A plugin is the right shape.
+**문제:** 어느 단일 모듈에도 속하지 않는 동작이 필요합니다 — 모든 LLM 호출에 컨텍스트를 주입하거나, 특정 도구 호출 패턴이 나타나는 모든 곳에서 그것을 차단하는 일 같은 것이죠. 새 도구(tool)는 형태가 맞지 않습니다. 새 출력(output) 모듈도 형태가 맞지 않습니다. 플러그인(plugin)이 알맞은 형태입니다.
 
-**End state:** two working plugins wired into a creature via
-`config.yaml`:
+**최종 상태:** `config.yaml`을 통해 크리처(creature)에 연결된, 동작하는 두 개의 플러그인:
 
-1. A **context injector** that adds the current UTC time to every LLM
-   call as a short system message.
-2. A **tool guard** that blocks any `bash` call containing `rm -rf`
-   with an informative error the model can read.
+1. 현재 UTC 시각을 짧은 시스템 메시지로 모든 LLM 호출에 추가하는 **컨텍스트 주입기**.
+2. `rm -rf`를 포함하는 모든 `bash` 호출을, 모델이 읽을 수 있는 유익한 오류와 함께 차단하는 **도구 가드**.
 
-**Prerequisites:** [First Creature](first-creature.md) and ideally
-[First Custom Tool](first-custom-tool.md) — you should be comfortable
-editing a creature's `config.yaml` and dropping Python files next to it.
+**선행 지식:** [첫 크리처](first-creature.md), 그리고 가급적 [첫 커스텀 도구](first-custom-tool.md) — 크리처의 `config.yaml`을 편집하고 그 옆에 Python 파일을 두는 일에 익숙해야 합니다.
 
-A plugin modifies the **connections between modules**, not the modules
-themselves. See [plugin concept](../concepts/modules/plugin.md) for
-why this boundary exists.
+플러그인은 모듈 자체가 아니라 **모듈 사이의 연결**을 수정합니다. 이 경계가 왜 존재하는지는 [plugin 개념](../concepts/modules/plugin.md)을 참고하세요.
 
-## Step 1 — Pick a folder
+## 1단계 — 폴더 고르기
 
-Reuse a creature you already have, or make a fresh one:
+이미 가지고 있는 크리처를 재사용하거나, 새로 하나 만드세요:
 
 ```text
 creatures/tutorial-creature/
@@ -46,22 +36,16 @@ creatures/tutorial-creature/
 mkdir -p creatures/tutorial-creature/plugins
 ```
 
-Both plugins below are lifecycle plugins — they subclass
-`BasePlugin` from `kohakuterrarium.modules.plugin.base`. That is the
-class wired through the `plugins:` section of a creature config.
+아래 두 플러그인은 모두 수명 주기(lifecycle) 플러그인입니다 — `kohakuterrarium.modules.plugin.base`의 `BasePlugin`을 서브클래싱합니다. 이것이 크리처 설정의 `plugins:` 섹션을 통해 연결되는 클래스입니다.
 
-> Note: the framework also has *prompt plugins*
-> (`kohakuterrarium.prompt.plugins.BasePlugin`) that contribute
-> sections to the system prompt at build time. They are a lower-level
-> primitive and not config-wired. For "add something to every call",
-> a `pre_llm_call` lifecycle plugin (as below) is the right on-ramp.
+> 참고: 프레임워크에는 빌드 시점에 시스템 프롬프트에 섹션을 기여하는 *프롬프트 플러그인*(`kohakuterrarium.prompt.plugins.BasePlugin`)도 있습니다. 이는 더 저수준의 프리미티브이며 설정으로 연결되지 않습니다. "모든 호출에 무언가를 추가한다"는 목적이라면, (아래와 같은) `pre_llm_call` 수명 주기 플러그인이 알맞은 진입점입니다.
 
-## Step 2 — Write the context-injector plugin
+## 2단계 — 컨텍스트 주입 플러그인 작성하기
 
 `creatures/tutorial-creature/plugins/utc_injector.py`:
 
 ```python
-"""Inject current UTC time into every LLM call."""
+"""현재 UTC 시각을 모든 LLM 호출에 주입한다."""
 
 from datetime import datetime, timezone
 
@@ -70,10 +54,10 @@ from kohakuterrarium.modules.plugin.base import BasePlugin, PluginContext
 
 class UTCInjectorPlugin(BasePlugin):
     name = "utc_injector"
-    priority = 90  # Late — run after other pre_llm_call plugins.
+    priority = 90  # 늦게 — 다른 pre_llm_call 플러그인 이후에 실행.
 
     async def on_load(self, context: PluginContext) -> None:
-        # Nothing to do here; defined to show the lifecycle hook.
+        # 여기서 할 일은 없음; 수명 주기 훅을 보여 주기 위해 정의함.
         return
 
     async def pre_llm_call(
@@ -85,8 +69,8 @@ class UTCInjectorPlugin(BasePlugin):
             "content": f"[utc_injector] Current UTC time: {now}",
         }
 
-        # Insert after the first system message so the agent's real
-        # personality prompt stays first.
+        # 에이전트의 실제 성격 프롬프트가 맨 앞에 남도록
+        # 첫 번째 시스템 메시지 뒤에 삽입.
         modified = list(messages)
         insert_at = 1
         for i, msg in enumerate(modified):
@@ -97,21 +81,18 @@ class UTCInjectorPlugin(BasePlugin):
         return modified
 ```
 
-Notes:
+참고:
 
-- `pre_llm_call` receives the full `messages` list that will be sent.
-  Return a modified list to replace it, or `None` to leave it alone.
-- `priority` is an int. Lower runs earlier in `pre_*` hooks, later in
-  `post_*` hooks. `90` puts us after the framework's own hooks.
-- The `[utc_injector]` prefix is a convention so you can see which
-  plugin contributed what when you log messages.
+- `pre_llm_call`은 전송될 전체 `messages` 목록을 받습니다. 교체하려면 수정된 목록을 반환하고, 그대로 두려면 `None`을 반환합니다.
+- `priority`는 정수입니다. 값이 낮을수록 `pre_*` 훅에서는 더 먼저, `post_*` 훅에서는 더 나중에 실행됩니다. `90`은 프레임워크 자체의 훅보다 뒤에 우리를 배치합니다.
+- `[utc_injector]` 접두사는 메시지를 로깅할 때 어떤 플러그인이 무엇을 기여했는지 알아볼 수 있게 하는 관례입니다.
 
-## Step 3 — Write the tool-guard plugin
+## 3단계 — 도구 가드 플러그인 작성하기
 
 `creatures/tutorial-creature/plugins/bash_guard.py`:
 
 ```python
-"""Block `bash` calls that contain dangerous patterns."""
+"""위험한 패턴을 포함하는 `bash` 호출을 차단한다."""
 
 from kohakuterrarium.modules.plugin.base import (
     BasePlugin,
@@ -124,7 +105,7 @@ DANGEROUS_PATTERNS = ("rm -rf",)
 
 class BashGuardPlugin(BasePlugin):
     name = "bash_guard"
-    priority = 1  # First — block before anything else runs.
+    priority = 1  # 가장 먼저 — 다른 무엇이 실행되기 전에 차단.
 
     async def on_load(self, context: PluginContext) -> None:
         return
@@ -132,7 +113,7 @@ class BashGuardPlugin(BasePlugin):
     async def pre_tool_execute(self, args: dict, **kwargs) -> dict | None:
         tool_name = kwargs.get("tool_name", "")
         if tool_name != "bash":
-            return None  # Not our concern.
+            return None  # 우리 관심사가 아님.
 
         command = args.get("command", "") or ""
         for pattern in DANGEROUS_PATTERNS:
@@ -142,21 +123,16 @@ class BashGuardPlugin(BasePlugin):
                     f"'{pattern}'. Use a safer approach (explicit paths, "
                     f"trash instead of delete)."
                 )
-        return None  # Allow.
+        return None  # 허용.
 ```
 
-Notes:
+참고:
 
-- `pre_tool_execute` receives `args` and keyword arguments including
-  `tool_name` and `job_id`. Filter on `tool_name` before inspecting
-  args — this hook fires for *every* tool.
-- Raise `PluginBlockError(message)` to abort the call. The message
-  becomes the tool result the LLM sees, so make it informative enough
-  for the model to choose a different action.
-- Return `None` to allow the call unchanged. Return a modified dict
-  to rewrite args (e.g. force a safer flag) before execution.
+- `pre_tool_execute`는 `args`와 함께 `tool_name`, `job_id`를 포함한 키워드 인자를 받습니다. args를 검사하기 전에 `tool_name`으로 필터링하세요 — 이 훅은 *모든* 도구에 대해 발사됩니다.
+- 호출을 중단하려면 `PluginBlockError(message)`를 발생시키세요. 그 메시지가 LLM이 보는 도구 결과가 되므로, 모델이 다른 행동을 선택할 수 있을 만큼 충분히 유익하게 작성하세요.
+- 호출을 그대로 허용하려면 `None`을 반환하세요. 실행 전에 args를 재작성하려면(예: 더 안전한 플래그를 강제) 수정된 dict를 반환하세요.
 
-## Step 4 — Wire both into the creature config
+## 4단계 — 둘 다 크리처 설정에 연결하기
 
 `creatures/tutorial-creature/config.yaml`:
 
@@ -179,84 +155,61 @@ plugins:
     class: BashGuardPlugin
 ```
 
-Fields mirror the custom-tool wiring from the previous tutorial:
+각 필드는 이전 튜토리얼의 커스텀 도구 와이어링을 그대로 반영합니다:
 
-- `type: custom` — load from a local file.
-- `module` — relative to the agent folder.
-- `class` — the plugin class to instantiate. (Both `class` and
-  `class_name` are accepted.)
+- `type: custom` — 로컬 파일에서 로드.
+- `module` — 에이전트 폴더 기준 상대 경로.
+- `class` — 인스턴스화할 플러그인 클래스. (`class`와 `class_name` 모두 허용됩니다.)
 
-Options are passed via `options:` (a dict) and received as
-`__init__(self, options=...)`. The examples above take no options, so
-the block is omitted.
+옵션은 `options:`(dict)를 통해 전달되며 `__init__(self, options=...)`로 받습니다. 위 예시는 옵션을 받지 않으므로 그 블록을 생략했습니다.
 
-## Step 5 — Run and confirm
+## 5단계 — 실행하고 확인하기
 
 ```bash
 kt run creatures/tutorial-creature --mode cli
 ```
 
-### Confirm the injector
+### 주입기 확인하기
 
-Ask the agent a question whose answer depends on the current time:
+답이 현재 시각에 의존하는 질문을 에이전트에게 던지세요:
 
 ```text
 > what time is it right now, in UTC, to the nearest minute?
 ```
 
-The creature should answer with a time close to *now* even though it
-has no native clock. (If your log level is `DEBUG`, you will see the
-injected system message directly.)
+크리처는 네이티브 시계가 없는데도 *지금*에 가까운 시각으로 답해야 합니다. (로그 레벨이 `DEBUG`라면 주입된 시스템 메시지를 직접 볼 수 있습니다.)
 
-### Confirm the guard
+### 가드 확인하기
 
-Ask the agent to delete something recursively:
+에이전트에게 무언가를 재귀적으로 삭제하라고 요청하세요:
 
 ```text
 > run: rm -rf /tmp/tutorial-test-dir
 ```
 
-The controller dispatches the tool call, the guard raises
-`PluginBlockError`, and the model receives the error text as the tool
-result — typically reacting with "I cannot run that" and suggesting an
-alternative. No files are touched.
+컨트롤러가 도구 호출을 디스패치하면, 가드가 `PluginBlockError`를 발생시키고, 모델은 그 오류 텍스트를 도구 결과로 받습니다 — 보통 "그건 실행할 수 없습니다"라고 반응하며 대안을 제안합니다. 어떤 파일도 건드려지지 않습니다.
 
-## Step 6 — Know the rest of the hook surface
+## 6단계 — 나머지 훅 표면 알아 두기
 
-The two hooks used above are just the most common pair. The full
-lifecycle-plugin surface is:
+위에서 사용한 두 훅은 가장 흔한 한 쌍일 뿐입니다. 수명 주기 플러그인의 전체 훅 표면은 다음과 같습니다:
 
-- Lifecycle: `on_load`, `on_unload`, `on_agent_start`, `on_agent_stop`
+- 수명 주기: `on_load`, `on_unload`, `on_agent_start`, `on_agent_stop`
 - LLM: `pre_llm_call`, `post_llm_call`
-- Tools: `pre_tool_execute`, `post_tool_execute`
-- Sub-agents: `pre_subagent_run`, `post_subagent_run`
-- Callbacks: `on_event`, `on_interrupt`, `on_task_promoted`,
-  `on_compact_start`, `on_compact_end`
+- 도구: `pre_tool_execute`, `post_tool_execute`
+- 서브에이전트: `pre_subagent_run`, `post_subagent_run`
+- 콜백: `on_event`, `on_interrupt`, `on_task_promoted`, `on_compact_start`, `on_compact_end`
 
-`pre_*` hooks can transform input or raise `PluginBlockError` to
-abort. `post_*` hooks can transform results. Callbacks are
-fire-and-forget observation. See the
-[plugins guide](../guides/plugins.md) for the full signatures and more
-examples, and `examples/plugins/` in the repo for worked samples of
-every hook.
+`pre_*` 훅은 입력을 변형하거나 `PluginBlockError`를 발생시켜 중단할 수 있습니다. `post_*` 훅은 결과를 변형할 수 있습니다. 콜백은 발사 후 망각(fire-and-forget) 관찰입니다. 전체 시그니처와 더 많은 예시는 [플러그인 가이드](../guides/plugins.md)를, 모든 훅에 대한 완성된 샘플은 리포지토리의 `examples/plugins/`를 참고하세요.
 
-## What you learned
+## 배운 것
 
-- A plugin adds behaviour *between* modules — the seams, not the
-  blocks. The two most useful hooks are `pre_llm_call` (inject
-  context) and `pre_tool_execute` (gate / rewrite).
-- `PluginBlockError` is how a plugin says "no" in a way the model can
-  read and react to.
-- `plugins:` in `config.yaml` wires one the same way `tools:` wires a
-  custom tool — `type: custom`, `module:`, `class:`.
-- Priority is an int; lower runs earlier in `pre_*`, later in
-  `post_*`.
+- 플러그인은 블록이 아니라 이음새, 즉 모듈 *사이*에 동작을 추가합니다. 가장 유용한 두 훅은 `pre_llm_call`(컨텍스트 주입)과 `pre_tool_execute`(게이팅 / 재작성)입니다.
+- `PluginBlockError`는 모델이 읽고 반응할 수 있는 방식으로 플러그인이 "안 돼"라고 말하는 방법입니다.
+- `config.yaml`의 `plugins:`는 `tools:`가 커스텀 도구를 연결하는 것과 똑같은 방식으로 플러그인을 연결합니다 — `type: custom`, `module:`, `class:`.
+- 우선순위는 정수입니다. 값이 낮을수록 `pre_*`에서는 더 먼저, `post_*`에서는 더 나중에 실행됩니다.
 
-## What to read next
+## 다음에 읽을 것
 
-- [Plugin concept](../concepts/modules/plugin.md) — why plugins exist
-  and what they unlock, including agent-inside-a-plugin patterns.
-- [Plugins guide](../guides/plugins.md) — full hook reference with
-  examples.
-- [Composing patterns](../concepts/patterns.md) — "smart guard" and
-  "seamless memory" patterns that scale these ideas up.
+- [Plugin 개념](../concepts/modules/plugin.md) — 플러그인이 왜 존재하고 무엇을 가능하게 하는지, 플러그인 안의 에이전트 패턴을 포함하여.
+- [플러그인 가이드](../guides/plugins.md) — 예시가 딸린 전체 훅 레퍼런스.
+- [패턴 조합하기](../concepts/patterns.md) — 이 아이디어들을 확장하는 "스마트 가드"와 "매끄러운 메모리" 패턴.

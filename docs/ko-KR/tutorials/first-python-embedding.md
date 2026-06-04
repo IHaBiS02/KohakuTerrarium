@@ -1,49 +1,37 @@
 ---
-title: Embedding in Python
-summary: Run an agent inside your own Python code via Agent, Creature, Terrarium, Studio, and the compose algebra.
+title: Python에 임베딩하기
+summary: Agent, Creature, Terrarium, Studio, 그리고 compose 대수를 통해 직접 작성한 Python 코드 안에서 에이전트를 실행합니다.
 tags:
   - tutorials
   - python
   - embedding
 ---
 
-# First Python Embedding
+# 첫 Python 임베딩
 
-**Problem:** you want to run a creature from inside your own Python
-application — capture its output, drive its input from code, compose it
-with other code.
+**문제:** 직접 작성한 Python 애플리케이션 안에서 크리처(creature)를 실행하고 싶습니다 — 출력을 캡처하고, 코드에서 입력을 구동하고, 다른 코드와 조합합니다.
 
-**End state:** a minimal script that starts a creature through `Terrarium`,
-streams output with `Creature.chat()`, embeds a multi-creature terrarium, and
-uses Studio for session management. A lower-level `Agent` example is included
-for custom output handlers.
+**최종 상태:** `Terrarium`을 통해 크리처를 시작하고, `Creature.chat()`으로 출력을 스트리밍하고, 멀티 크리처 테라리움을 임베드하고, 세션 관리에 Studio를 사용하는 최소 스크립트입니다. 커스텀 출력 핸들러를 위한 저수준 `Agent` 예제도 포함됩니다.
 
-**Prerequisites:** [First Creature](first-creature.md). You need the
-package installed in a mode where you can `import kohakuterrarium`.
+**사전 준비:** [첫 크리처](first-creature.md). `import kohakuterrarium`을 할 수 있는 모드로 패키지가 설치되어 있어야 합니다.
 
-An agent in this framework is not a config — it is a Python object. A
-config describes one; `Terrarium.with_creature(...)` builds an engine plus a
-running `Creature` handle that you own. Sub-agents, `Terrarium` engines,
-`Creature` handles, and `Studio` sessions are the same shape. See
-[agent-as-python-object](../concepts/python-native/agent-as-python-object.md)
-for the full mental model.
+이 프레임워크에서 에이전트는 설정이 아니라 Python 객체입니다. 설정은 그중 하나를 기술할 뿐입니다. `Terrarium.with_creature(...)`는 엔진과 함께 실행 중인 `Creature` 핸들을 빌드하며, 그것을 여러분이 소유합니다. 서브에이전트, `Terrarium` 엔진, `Creature` 핸들, `Studio` 세션은 모두 같은 형태입니다. 전체 멘탈 모델은 [Python 객체로서의 에이전트](../concepts/python-native/agent-as-python-object.md)를 참고하세요.
 
-## Step 1 — Install editable
+## 1단계 — 편집 가능 모드로 설치
 
-Goal: have `kohakuterrarium` importable from your venv.
+목표: 여러분의 venv에서 `kohakuterrarium`을 임포트할 수 있게 합니다.
 
-From the repo root:
+리포 루트에서:
 
 ```bash
 uv pip install -e .[dev]
 ```
 
-The `[dev]` extras bring in the testing helpers you may want later.
+`[dev]` 엑스트라는 나중에 필요할 수 있는 테스트 헬퍼를 가져옵니다.
 
-## Step 2 — Minimal embed with `Creature.chat()`
+## 2단계 — `Creature.chat()`을 사용한 최소 임베드
 
-Goal: build a running creature, send it one input, stream its response, and shut
-the engine down cleanly.
+목표: 실행 중인 크리처를 빌드하고, 입력 하나를 보내고, 응답을 스트리밍하고, 엔진을 깔끔하게 종료합니다.
 
 `demo.py`:
 
@@ -71,22 +59,21 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Run it:
+실행:
 
 ```bash
 python demo.py
 ```
 
-Three things to notice:
+주목할 세 가지:
 
-1. `Terrarium.with_creature` resolves `@kt-biome/...` the same way the CLI does.
-2. A solo creature is still hosted by the same engine used for multi-creature graphs.
-3. `Creature.chat(...)` is an async iterator of text chunks.
+1. `Terrarium.with_creature`는 CLI와 동일한 방식으로 `@kt-biome/...`를 해석합니다.
+2. 단독 크리처도 멀티 크리처 그래프에 쓰이는 것과 동일한 엔진이 호스팅합니다.
+3. `Creature.chat(...)`은 텍스트 청크의 비동기 이터레이터입니다.
 
-## Step 3 — Push input without draining output
+## 3단계 — 출력을 비우지 않고 입력 푸시하기
 
-Goal: feed a creature from your own scheduler, bot, or event loop. Use
-`inject_input(...)` when another output sink is responsible for rendering.
+목표: 직접 작성한 스케줄러, 봇, 이벤트 루프에서 크리처에 입력을 공급합니다. 다른 출력 싱크가 렌더링을 담당할 때 `inject_input(...)`을 사용하세요.
 
 ```python
 import asyncio
@@ -109,14 +96,11 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-The creature uses its configured output module. For simple streaming text in your
-own code, prefer `Creature.chat(...)`.
+크리처는 자신에게 설정된 출력 모듈을 사용합니다. 직접 작성한 코드에서 간단한 스트리밍 텍스트를 원한다면 `Creature.chat(...)`을 선호하세요.
 
-## Step 4 — Capture output with lower-level `Agent`
+## 4단계 — 저수준 `Agent`로 출력 캡처하기
 
-Goal: route output into your own handler instead of stdout. This is an advanced
-shape for custom transports; most applications should start with `Creature.chat()`
-or `Studio.sessions.chat`.
+목표: 출력을 stdout 대신 직접 작성한 핸들러로 라우팅합니다. 이것은 커스텀 트랜스포트를 위한 고급 형태입니다. 대부분의 애플리케이션은 `Creature.chat()`이나 `Studio.sessions.chat`으로 시작해야 합니다.
 
 ```python
 import asyncio
@@ -147,11 +131,11 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-`replace_default=True` disables stdout so your handler is the only sink.
+`replace_default=True`는 stdout을 비활성화하여 여러분의 핸들러가 유일한 싱크가 되게 합니다.
 
-## Step 5 — Embed a whole terrarium
+## 5단계 — 테라리움 전체를 임베드하기
 
-Goal: drive a multi-agent setup from Python instead of the CLI.
+목표: 멀티 에이전트 구성을 CLI 대신 Python에서 구동합니다.
 
 ```python
 import asyncio
@@ -172,16 +156,11 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-For programmatic *control* of a running terrarium (add creatures,
-connect channels, observe events), use methods on `Terrarium` itself:
-`add_creature`, `connect`, `disconnect`, `subscribe`, and `shutdown`.
-For user-facing management concerns above the engine, use `Studio`.
+실행 중인 테라리움을 프로그래밍 방식으로 *제어*하려면(크리처 추가, 채널 연결, 이벤트 관찰), `Terrarium` 자체의 메서드를 사용하세요: `add_creature`, `connect`, `disconnect`, `subscribe`, `shutdown`. 엔진 위의 사용자 대면 관리 관심사에는 `Studio`를 사용하세요.
 
-## Step 6 — Manage sessions with Studio
+## 6단계 — Studio로 세션 관리하기
 
-Goal: use the same management facade as the CLI and dashboard: active
-sessions, saved-session persistence, catalog, settings, attach policies,
-and editor workflows.
+목표: CLI 및 대시보드와 동일한 관리 파사드를 사용합니다: 활성 세션, 저장된 세션 영속성, 카탈로그, 설정, attach 정책, 에디터 워크플로.
 
 ```python
 import asyncio
@@ -209,36 +188,23 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-`Studio` wraps a `Terrarium` engine and adds management namespaces:
-`catalog`, `identity`, `sessions`, `persistence`, `attach`, and
-`editors`.
+`Studio`는 `Terrarium` 엔진을 감싸고 관리 네임스페이스를 추가합니다: `catalog`, `identity`, `sessions`, `persistence`, `attach`, `editors`.
 
-## Step 7 — Compose agents as values
+## 7단계 — 에이전트를 값으로서 조합하기
 
-The real leverage of "agents are Python objects" is that you can put
-one inside anything else: inside a plugin, inside a trigger, inside a
-tool, inside another agent's output module. The
-[composition algebra](../concepts/python-native/composition-algebra.md)
-gives you operators (`>>`, `|`, `&`, `*`) for the common shapes —
-sequence, fallback, parallel, retry. When a pipeline of plain functions
-starts to feel natural, reach for those.
+"에이전트는 Python 객체"의 진짜 지렛대는, 그것을 다른 무엇 안에든 넣을 수 있다는 것입니다: 플러그인 안에, 트리거 안에, 도구 안에, 다른 에이전트의 출력 모듈 안에. [컴포지션 대수](../concepts/python-native/composition-algebra.md)는 흔한 형태 — 시퀀스, 폴백, 병렬, 재시도 — 를 위한 연산자(`>>`, `|`, `&`, `*`)를 제공합니다. 평범한 함수들의 파이프라인이 자연스럽게 느껴지기 시작하면, 그 연산자들을 꺼내 쓰세요.
 
-## What you learned
+## 배운 것
 
-- A `Creature` is a regular Python object hosted by `Terrarium`; `chat()` turns it into an async iterator.
-- Lower-level `Agent` is available when you need `set_output_handler` or direct event control.
-- `Terrarium` runs one or many creatures in graph topology.
-- `Studio` manages active sessions, saved sessions, catalog, identity,
-  attach policy, and editor workflows above the engine.
-- The CLI is one consumer of these objects; your application can be
-  another.
+- `Creature`는 `Terrarium`이 호스팅하는 일반 Python 객체입니다. `chat()`은 그것을 비동기 이터레이터로 바꿉니다.
+- `set_output_handler`나 직접적인 이벤트 제어가 필요할 때 저수준 `Agent`를 사용할 수 있습니다.
+- `Terrarium`은 그래프 토폴로지 안에서 하나 또는 여러 크리처를 실행합니다.
+- `Studio`는 엔진 위에서 활성 세션, 저장된 세션, 카탈로그, 아이덴티티, attach 정책, 에디터 워크플로를 관리합니다.
+- CLI는 이 객체들의 한 소비자일 뿐입니다. 여러분의 애플리케이션이 또 다른 소비자가 될 수 있습니다.
 
-## What to read next
+## 다음에 읽을 것
 
-- [Agent as a Python object](../concepts/python-native/agent-as-python-object.md)
-  — the concept, with patterns this unlocks.
-- [Programmatic usage guide](../guides/programmatic-usage.md) — the
-  task-oriented reference for the Python surface.
-- [Composition algebra](../concepts/python-native/composition-algebra.md)
-  — operators for wiring agents into Python pipelines.
-- [Python API reference](../reference/python.md) — exact signatures.
+- [Python 객체로서의 에이전트](../concepts/python-native/agent-as-python-object.md) — 개념과, 이것이 풀어주는 패턴들.
+- [프로그래밍 방식 사용 가이드](../guides/programmatic-usage.md) — Python 표면에 대한 작업 중심 레퍼런스.
+- [컴포지션 대수](../concepts/python-native/composition-algebra.md) — 에이전트를 Python 파이프라인으로 와이어링하는 연산자.
+- [Python API 레퍼런스](../reference/python.md) — 빠짐없는 시그니처.

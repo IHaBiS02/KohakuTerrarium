@@ -1,34 +1,25 @@
 ---
-title: Your first custom tool
-summary: Write a Python tool, register it, and wire it into a creature's config.
+title: 첫 커스텀 도구
+summary: Python 도구를 작성하고, 등록하고, 크리처 설정에 연결합니다.
 tags:
   - tutorials
   - tool
   - extending
 ---
 
-# First Custom Tool
+# 첫 커스텀 도구
 
-**Problem:** your agent needs a capability that no built-in tool
-provides. You want to give it a new function the LLM can call.
+**문제:** 에이전트에게 어떤 내장 도구(tool)도 제공하지 않는 기능이 필요합니다. LLM이 호출할 수 있는 새 함수를 주고 싶습니다.
 
-**End state:** a `BaseTool` subclass living inside your creature
-folder, wired in `config.yaml`, loaded at runtime, and invoked by the
-LLM on request.
+**최종 상태:** 크리처(creature) 폴더 안에 있는 `BaseTool` 서브클래스가, `config.yaml`에 연결되어 런타임에 로드되고, 요청에 따라 LLM이 호출합니다.
 
-**Prerequisites:** [First Creature](first-creature.md). You should have
-a creature folder you own.
+**선행 지식:** [첫 크리처](first-creature.md). 자신이 소유한 크리처 폴더가 있어야 합니다.
 
-The tool example here is a trivial `wordcount` — counts words in a
-string. The point is the shape, not the logic. See
-[tool concept](../concepts/modules/tool.md) for what tools *can* be
-beyond simple functions.
+여기서 다루는 도구 예시는 사소한 `wordcount`입니다 — 문자열 안의 단어 수를 셉니다. 핵심은 로직이 아니라 형태입니다. 도구가 단순한 함수를 넘어 *무엇이 될 수 있는지*는 [tool 개념](../concepts/modules/tool.md)을 참고하세요.
 
-## Step 1 — Pick a folder
+## 1단계 — 폴더 고르기
 
-Create a creature folder that will own this tool. We will call it
-`creatures/tutorial-creature/`. The tool source lives alongside the
-config:
+이 도구를 소유할 크리처 폴더를 만드세요. 이름은 `creatures/tutorial-creature/`로 하겠습니다. 도구 소스는 설정 옆에 둡니다:
 
 ```text
 creatures/tutorial-creature/
@@ -39,19 +30,19 @@ creatures/tutorial-creature/
     wordcount.py
 ```
 
-Make the directories:
+디렉터리를 만드세요:
 
 ```bash
 mkdir -p creatures/tutorial-creature/prompts
 mkdir -p creatures/tutorial-creature/tools
 ```
 
-## Step 2 — Write the tool
+## 2단계 — 도구 작성하기
 
 `creatures/tutorial-creature/tools/wordcount.py`:
 
 ```python
-"""Word count tool — counts words in a given text."""
+"""단어 수 세기 도구 — 주어진 텍스트의 단어 수를 센다."""
 
 from typing import Any
 
@@ -63,7 +54,7 @@ from kohakuterrarium.modules.tool.base import (
 
 
 class WordCountTool(BaseTool):
-    """Count the words in a string."""
+    """문자열 안의 단어 수를 센다."""
 
     @property
     def tool_name(self) -> str:
@@ -71,15 +62,15 @@ class WordCountTool(BaseTool):
 
     @property
     def description(self) -> str:
-        # One line — goes straight into the system prompt.
+        # 한 줄 — 시스템 프롬프트에 그대로 들어감.
         return "Count the words in a given piece of text."
 
     @property
     def execution_mode(self) -> ExecutionMode:
-        # Pure, fast, in-memory — direct mode. See Step 5.
+        # 순수하고 빠르며 인메모리 — direct 모드. 5단계 참고.
         return ExecutionMode.DIRECT
 
-    # The JSON schema the LLM sees for args.
+    # LLM이 args에 대해 보게 되는 JSON 스키마.
     parameters = {
         "type": "object",
         "properties": {
@@ -100,22 +91,14 @@ class WordCountTool(BaseTool):
         )
 ```
 
-Key points:
+핵심 포인트:
 
-- Subclass `BaseTool`. Implement `tool_name`, `description`, and
-  `_execute`. The public `execute` wrapper on `BaseTool` already does
-  the try/except and returns a `ToolResult(error=...)` on exceptions.
-- `parameters` is a JSON-Schema-compatible dict. The controller uses
-  it to build the tool schema the LLM sees.
-- `_execute` is async. Return a `ToolResult`. `output` is either a
-  string or a list of `ContentPart` for multimodal results.
-- If your tool needs working directory / session / scratchpad, set
-  `needs_context = True` on the class and accept `context` as a
-  keyword argument in `_execute`. See
-  [tool concept](../concepts/modules/tool.md) for the full
-  `ToolContext` surface.
+- `BaseTool`을 서브클래싱합니다. `tool_name`, `description`, `_execute`를 구현하세요. `BaseTool`의 공개 `execute` 래퍼가 이미 try/except를 처리하고 예외 시 `ToolResult(error=...)`를 반환합니다.
+- `parameters`는 JSON 스키마 호환 dict입니다. 컨트롤러는 이를 사용해 LLM이 보는 도구 스키마를 빌드합니다.
+- `_execute`는 async입니다. `ToolResult`를 반환하세요. `output`은 문자열이거나, 멀티모달 결과의 경우 `ContentPart` 목록입니다.
+- 도구가 작업 디렉터리 / 세션 / 스크래치패드를 필요로 한다면, 클래스에 `needs_context = True`를 설정하고 `_execute`에서 `context`를 키워드 인자로 받으세요. 전체 `ToolContext` 표면은 [tool 개념](../concepts/modules/tool.md)을 참고하세요.
 
-## Step 3 — Wire it into the creature config
+## 3단계 — 크리처 설정에 연결하기
 
 `creatures/tutorial-creature/config.yaml`:
 
@@ -133,16 +116,13 @@ tools:
     class: WordCountTool
 ```
 
-What each field does:
+각 필드가 하는 일:
 
-- `type: custom` — load from a local Python file (as opposed to
-  `builtin` or `package`).
-- `module` — path to the `.py` file, resolved relative to the agent
-  folder (`creatures/tutorial-creature/`).
-- `class` — the class inside that module.
+- `type: custom` — (`builtin`이나 `package`가 아닌) 로컬 Python 파일에서 로드.
+- `module` — `.py` 파일 경로, 에이전트 폴더(`creatures/tutorial-creature/`) 기준 상대 경로.
+- `class` — 그 모듈 안의 클래스.
 
-Because `tools:` extends the inherited list, you keep the full `general`
-tool set and add `wordcount` on top.
+`tools:`는 상속된 목록을 확장하므로, 전체 `general` 도구 세트를 유지하면서 그 위에 `wordcount`를 더하게 됩니다.
 
 `creatures/tutorial-creature/prompts/system.md`:
 
@@ -153,46 +133,37 @@ You are a helpful assistant for text experiments. When a user asks
 about word counts, prefer the `wordcount` tool.
 ```
 
-## Step 4 — Run and try it
+## 4단계 — 실행하고 시도하기
 
 ```bash
 kt run creatures/tutorial-creature --mode cli
 ```
 
-Prompt it:
+프롬프트를 입력하세요:
 
 ```text
 > Count the words in "hello world foo bar"
 ```
 
-The controller should call `wordcount` with `text="hello world foo bar"`
-and surface the result (`4 words`). On exit, `kt` prints the usual
-resume hint. If you need to see it trigger reliably, use a fresh
-session (pass `--no-session` for a throwaway run).
+컨트롤러는 `text="hello world foo bar"`로 `wordcount`를 호출하고 결과(`4 words`)를 드러내야 합니다. 종료 시 `kt`는 평소의 재개 힌트를 출력합니다. 안정적으로 트리거되는지 확인하려면 새 세션을 사용하세요(일회용 실행을 위해 `--no-session`을 전달).
 
-## Step 5 — Pick the right execution mode
+## 5단계 — 알맞은 실행 모드 고르기
 
-Tools come in three execution modes:
+도구는 세 가지 실행 모드로 나옵니다:
 
-| Mode | When to use | Example built-in |
+| 모드 | 사용 시점 | 내장 예시 |
 |---|---|---|
-| `DIRECT` | Fast, pure, completes within the turn. Result is awaited before the next LLM call. | `wordcount`, `read`, `grep` |
-| `BACKGROUND` | Long-running (seconds+). Returns a job handle; result arrives as a later event. The LLM can keep working. | `bash` (long commands), sub-agents |
-| `STATEFUL` | Multi-turn interaction. The tool yields; the agent reacts; the tool yields again. | Stateful wizards, REPLs |
+| `DIRECT` | 빠르고 순수하며 턴 안에서 완료됨. 다음 LLM 호출 전에 결과가 await됨. | `wordcount`, `read`, `grep` |
+| `BACKGROUND` | 오래 걸림(수 초 이상). job 핸들을 반환하고, 결과는 나중에 이벤트로 도착. LLM은 계속 작업할 수 있음. | `bash`(긴 명령), 서브에이전트 |
+| `STATEFUL` | 멀티 턴 상호작용. 도구가 yield하고, 에이전트가 반응하고, 도구가 다시 yield함. | 상태가 있는 마법사, REPL |
 
-`BaseTool` defaults to `BACKGROUND`. Override `execution_mode` (as the
-sample does) when that is wrong. Pure-compute, sub-100-ms tools should
-be `DIRECT`.
+`BaseTool`의 기본값은 `BACKGROUND`입니다. 그것이 맞지 않을 때 (샘플이 하듯) `execution_mode`를 오버라이드하세요. 순수 계산이며 100ms 미만인 도구는 `DIRECT`여야 합니다.
 
-The execution pipeline is in
-[tool concept — How we implement it](../concepts/modules/tool.md#how-we-implement-it).
-Streams start tools as soon as the closing block is parsed; multiple
-`DIRECT` tools run in parallel via `asyncio.gather`.
+실행 파이프라인은 [tool 개념 — 어떻게 구현하는가](../concepts/modules/tool.md#how-we-implement-it)에 있습니다. 스트림은 닫는 블록이 파싱되는 즉시 도구를 시작합니다. 여러 `DIRECT` 도구는 `asyncio.gather`를 통해 병렬로 실행됩니다.
 
-## Step 6 — Test it with ScriptedLLM (optional)
+## 6단계 — ScriptedLLM로 테스트하기 (선택)
 
-For unit tests, drive the controller with a deterministic LLM. The
-`kohakuterrarium.testing` package ships helpers:
+단위 테스트의 경우, 결정론적 LLM으로 컨트롤러를 구동하세요. `kohakuterrarium.testing` 패키지가 헬퍼를 제공합니다:
 
 ```python
 import asyncio
@@ -218,30 +189,19 @@ async def test_wordcount() -> None:
 asyncio.run(test_wordcount())
 ```
 
-The tool-call syntax in the script depends on the creature's
-`tool_format` (`bracket` / `xml` / `native`). For native function
-calling, use the provider-shaped call; for `bracket` (default in the
-SWE creature's ancestor), use `[/name]{json}[name/]`.
+스크립트 안의 도구 호출 문법은 크리처의 `tool_format`(`bracket` / `xml` / `native`)에 달려 있습니다. 네이티브 함수 호출의 경우 프로바이더 형태의 호출을 사용하세요. `bracket`(SWE 크리처 조상의 기본값)의 경우 `[/name]{json}[name/]`을 사용하세요.
 
-See `src/kohakuterrarium/testing/` for `OutputRecorder`,
-`EventRecorder`, and `TestAgentBuilder`.
+`OutputRecorder`, `EventRecorder`, `TestAgentBuilder`는 `src/kohakuterrarium/testing/`를 참고하세요.
 
-## What you learned
+## 배운 것
 
-- A tool is a `BaseTool` subclass with `tool_name`, `description`,
-  `parameters`, and `_execute`.
-- `tools:` in `config.yaml` wires it with `type: custom`, `module:`,
-  and `class:`.
-- Execution mode matters — pick `DIRECT` for fast pure work,
-  `BACKGROUND` for long work.
-- Tests can drive the whole flow deterministically with
-  `ScriptedLLM`.
+- 도구는 `tool_name`, `description`, `parameters`, `_execute`를 갖춘 `BaseTool` 서브클래스입니다.
+- `config.yaml`의 `tools:`는 `type: custom`, `module:`, `class:`로 그것을 연결합니다.
+- 실행 모드가 중요합니다 — 빠른 순수 작업에는 `DIRECT`를, 오래 걸리는 작업에는 `BACKGROUND`를 고르세요.
+- 테스트는 `ScriptedLLM`으로 전체 흐름을 결정론적으로 구동할 수 있습니다.
 
-## What to read next
+## 다음에 읽을 것
 
-- [Tool concept](../concepts/modules/tool.md) — what a tool *can* be
-  (message bus, state handle, agent wrapper, etc.).
-- [Custom modules guide](../guides/custom-modules.md) — tools,
-  sub-agents, triggers, and outputs together.
-- [First plugin](first-plugin.md) — when the behaviour you want lives
-  at the seams between modules, not inside one.
+- [Tool 개념](../concepts/modules/tool.md) — 도구가 *무엇이 될 수 있는지*(메시지 버스, 상태 핸들, 에이전트 래퍼 등).
+- [커스텀 모듈 가이드](../guides/custom-modules.md) — 도구, 서브에이전트, 트리거, 출력을 함께.
+- [첫 플러그인](first-plugin.md) — 원하는 동작이 모듈 안이 아니라 모듈 사이의 이음새에 있을 때.
