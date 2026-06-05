@@ -1,397 +1,404 @@
 ---
-title: Built-ins
-summary: The bundled tools, sub-agents, triggers, inputs, and outputs — argument shapes, behaviours, and defaults.
+title: 내장 기능
+summary: 번들로 제공되는 도구, 하위 에이전트, 트리거, 입력, 출력의 인수 형태, 동작, 기본값입니다.
 tags:
   - reference
   - builtins
 ---
 
-# Built-ins
+# 내장 기능
 
-Every built-in tool, sub-agent, input, output, user command, framework
-command, LLM provider, and LLM preset shipped with KohakuTerrarium.
+KohakuTerrarium에 포함되어 제공되는 모든 내장 도구, 하위 에이전트,
+입력, 출력, 사용자 명령, 프레임워크 명령, LLM 제공자, LLM 프리셋입니다.
 
-For the shape of tools vs sub-agents, read
-[concepts/modules/tool](../concepts/modules/tool.md) and
-[concepts/modules/sub-agent](../concepts/modules/sub-agent.md).
-For task-oriented help, see [guides/creatures](../guides/creatures.md)
-and [guides/custom-modules](../guides/custom-modules.md).
+도구와 하위 에이전트의 형태 차이는
+[도구 모듈](../concepts/modules/tool.md) 및
+[하위 에이전트 모듈](../concepts/modules/sub-agent.md)을 참조하세요.
+작업 중심 도움말은 [크리처 가이드](../guides/creatures.md) 및
+[사용자 정의 모듈 가이드](../guides/custom-modules.md)를 참조하세요.
 
-## Tools
+## 도구
 
-Built-in tool classes live in
-`src/kohakuterrarium/builtins/tools/`. Register them in a creature
-config under `tools:` by bare name.
+내장 도구 클래스는 `src/kohakuterrarium/builtins/tools/`에 있습니다.
+크리처 config의 `tools:` 아래에 단순 이름으로 등록합니다.
 
-### Shell and scripting
+### 셸과 스크립팅
 
-**`bash`** — Run a shell command. Picks the first available of `bash`,
-`zsh`, `sh`, `fish`, `pwsh`. Respects `KT_SHELL_PATH`. Captures stdout
-and stderr, truncated to a cap. Direct execution.
+**`bash`** — 셸 명령을 실행합니다. 사용 가능한 `bash`, `zsh`, `sh`,
+`fish`, `pwsh` 중 첫 번째를 선택합니다. `KT_SHELL_PATH`를 따릅니다.
+stdout과 stderr를 캡처하며 상한까지 잘립니다. 직접 실행됩니다.
 
-- Args: `command` (str), `working_dir` (str, optional),
-  `timeout` (float, optional).
+- 인수: `command` (str), `working_dir` (str, 선택 사항),
+  `timeout` (float, 선택 사항).
 
-**`python`** — Run a Python subprocess. Respects `working_dir` and
-`timeout`. Direct.
+**`python`** — Python 하위 프로세스를 실행합니다. `working_dir`와
+`timeout`을 따릅니다. 직접 실행됩니다.
 
-- Args: `code` (str), `working_dir`, `timeout`.
+- 인수: `code` (str), `working_dir`, `timeout`.
 
-### File operations
+### 파일 작업
 
-**`read`** — Read text, image, or PDF content. Records read-state per
-file. Images are returned as `base64` data URLs. PDF support requires
-`pymupdf`. Direct.
+**`read`** — 텍스트, 이미지, PDF 콘텐츠를 읽습니다. 파일별 읽기 상태를
+기록합니다. 이미지는 `base64` 데이터 URL로 반환됩니다. PDF 지원에는
+`pymupdf`가 필요합니다. 직접 실행됩니다.
 
-- Args: `path` (str), `offset` (int, optional), `limit` (int, optional).
+- 인수: `path` (str), `offset` (int, 선택 사항), `limit` (int, 선택 사항).
 
-**`write`** — Create or overwrite a file. Creates parent directories.
-Blocks overwrites unless the file was read first (unless `new`). Direct.
+**`write`** — 파일을 생성하거나 덮어씁니다. 부모 디렉터리를 생성합니다.
+파일을 먼저 읽지 않은 경우 덮어쓰기를 차단합니다(`new`인 경우 제외).
+직접 실행됩니다.
 
-- Args: `path`, `content`, `new` (bool, optional).
+- 인수: `path`, `content`, `new` (bool, 선택 사항).
 
-**`edit`** — Auto-detects unified-diff (`@@`) or search/replace form.
-Refuses binary files. Direct.
+**`edit`** — unified-diff(`@@`) 또는 검색/치환 형식을 자동 감지합니다.
+바이너리 파일은 거부합니다. 직접 실행됩니다.
 
-- Args: `path`, `old_text`/`new_text` or `diff`, `replace_all` (bool).
+- 인수: `path`, `old_text`/`new_text` 또는 `diff`, `replace_all` (bool).
 
-**`multi_edit`** — Apply an ordered list of edits to one file. Atomic
-per file. Modes: `strict` (every edit must apply), `best_effort` (skip
-failures), default (partial apply with report). Direct.
+**`multi_edit`** — 한 파일에 순서가 있는 편집 목록을 적용합니다. 파일별로
+원자적으로 처리됩니다. 모드: `strict`(모든 편집이 적용되어야 함),
+`best_effort`(실패 항목 건너뜀), 기본값(부분 적용 후 보고). 직접 실행됩니다.
 
-- Args: `path`, `edits: list[{old, new}]`, `mode`.
+- 인수: `path`, `edits: list[{old, new}]`, `mode`.
 
-**`glob`** — mtime-sorted glob. Respects `.gitignore`. Early-terminates.
-Direct.
+**`glob`** — mtime 기준으로 정렬된 glob입니다. `.gitignore`를 따릅니다.
+일찍 종료될 수 있습니다. 직접 실행됩니다.
 
-- Args: `pattern`, `root` (optional), `limit` (optional).
+- 인수: `pattern`, `root` (선택 사항), `limit` (선택 사항).
 
-**`grep`** — Regex search across files. Supports `ignore_case`. Skips
-binaries. Direct.
+**`grep`** — 파일 전체에서 정규식 검색을 수행합니다. `ignore_case`를
+지원합니다. 바이너리는 건너뜁니다. 직접 실행됩니다.
 
-- Args: `pattern`, `path` (optional), `ignore_case` (bool),
+- 인수: `pattern`, `path` (선택 사항), `ignore_case` (bool),
   `max_matches`.
 
-**`tree`** — Directory listing with YAML-frontmatter summaries for
-markdown files. Direct.
+**`tree`** — 디렉터리 목록을 표시하며 markdown 파일에는 YAML frontmatter
+요약을 포함합니다. 직접 실행됩니다.
 
-- Args: `path`, `depth`.
+- 인수: `path`, `depth`.
 
-**`notebook_read`** — Read Jupyter notebooks (`.ipynb`) as compact markdown
-summaries, selected cells, or raw JSON. Direct.
+**`notebook_read`** — Jupyter 노트북(`.ipynb`)을 간결한 markdown 요약,
+선택한 셀, 또는 원시 JSON으로 읽습니다. 직접 실행됩니다.
 
-- Args: `path`, `cell`, `include_outputs`, `mode`.
+- 인수: `path`, `cell`, `include_outputs`, `mode`.
 
-**`notebook_edit`** — Edit Jupyter notebooks by replacing, inserting, deleting,
-or appending cells while preserving notebook metadata. Direct.
+**`notebook_edit`** — 노트북 메타데이터를 보존하면서 Jupyter 노트북 셀을
+교체, 삽입, 삭제, 추가합니다. 직접 실행됩니다.
 
-- Args: `path`, `cell`, `source`, `cell_type`, `action`.
+- 인수: `path`, `cell`, `source`, `cell_type`, `action`.
 
-### Structured data
+### 구조화 데이터
 
-**`json_read`** — Read a JSON document by dot-path. Direct.
+**`json_read`** — dot-path로 JSON 문서를 읽습니다. 직접 실행됩니다.
 
-- Args: `path`, `query` (dot-path).
+- 인수: `path`, `query` (dot-path).
 
-**`json_write`** — Assign a value at a dot-path. Creates nested objects
-as needed. Direct.
+**`json_write`** — dot-path 위치에 값을 할당합니다. 필요하면 중첩 객체를
+생성합니다. 직접 실행됩니다.
 
-- Args: `path`, `query`, `value`.
+- 인수: `path`, `query`, `value`.
 
-### Web
+### 웹
 
-**`web_fetch`** — Fetch a URL as markdown. Tries `crawl4ai` →
-`trafilatura` → Jina proxy → `httpx + html2text`. 100k-char cap, 30s
-timeout. Direct.
+**`web_fetch`** — URL을 markdown으로 가져옵니다. `crawl4ai` →
+`trafilatura` → Jina proxy → `httpx + html2text` 순서로 시도합니다.
+100k 문자 상한과 30초 제한 시간이 있습니다. 직접 실행됩니다.
 
-- Args: `url`.
+- 인수: `url`.
 
-**`web_search`** — DuckDuckGo search returning markdown-formatted
-results. Direct.
+**`web_search`** — DuckDuckGo 검색을 수행하고 markdown 형식의 결과를
+반환합니다. 직접 실행됩니다.
 
-- Args: `query`, `max_results` (int), `region` (str).
+- 인수: `query`, `max_results` (int), `region` (str).
 
-### Provider-native media
+### 제공자 네이티브 미디어
 
-**`image_gen`** — Generate or edit an image through the provider's own
-native image backend. Currently auto-injected for Codex-backed creatures
-unless opted out with `disable_provider_tools: [image_gen]`. The executor
-never runs it; the provider returns structured image content and the
-session store persists the generated file into the session artifacts dir.
+**`image_gen`** — 제공자 자체의 네이티브 이미지 백엔드를 통해 이미지를
+생성하거나 편집합니다. 현재 Codex 기반 크리처에는
+`disable_provider_tools: [image_gen]`로 제외하지 않는 한 자동 주입됩니다.
+executor는 이를 실행하지 않습니다. 제공자가 구조화된 이미지 콘텐츠를
+반환하고, session store가 생성된 파일을 session artifacts 디렉터리에
+저장합니다.
 
-- Args: `prompt` plus provider-specific knobs when explicitly wired:
+- 인수: `prompt`, 그리고 명시적으로 연결한 경우 제공자별 조정값:
   `output_format`, `size`, `quality`, `action`, `background`.
 
-### Interactive and memory
+### 상호작용과 메모리
 
-**`ask_user`** — Prompt the user over stdin (CLI or TUI only).
-Stateful.
+**`ask_user`** — stdin을 통해 사용자에게 프롬프트를 표시합니다(CLI 또는
+TUI만 해당). 상태를 가집니다.
 
-- Args: `question`.
+- 인수: `question`.
 
-**`think`** — No-op; preserves reasoning as a tool event for the event
-log. Direct.
+**`think`** — 아무 작업도 하지 않습니다. 추론을 event log용 도구 이벤트로
+보존합니다. 직접 실행됩니다.
 
-- Args: `thought`.
+- 인수: `thought`.
 
-**`scratchpad`** — Session-scoped KV store. Shared across agents in a
-session.
+**`scratchpad`** — session 범위의 KV 저장소입니다. 한 session 안의
+에이전트들이 공유합니다.
 
-- Args: `action` (`get` | `set` | `delete` | `list`), `key`, `value`.
+- 인수: `action` (`get` | `set` | `delete` | `list`), `key`, `value`.
 
-**`search_memory`** — FTS / semantic / auto search over the session's
-indexed events. Per-agent filter.
+**`search_memory`** — session의 인덱싱된 이벤트를 대상으로 FTS / semantic /
+auto 검색을 수행합니다. 에이전트별 필터를 지원합니다.
 
-- Args: `query`, `mode` (`auto`/`fts`/`semantic`/`hybrid`), `k`,
+- 인수: `query`, `mode` (`auto`/`fts`/`semantic`/`hybrid`), `k`,
   `agent`.
 
-### Communication
+### 통신
 
-**`send_message`** — Emit a message to a channel. Resolves creature-
-local channels first, then the environment's shared channels. Direct.
+**`send_message`** — 채널에 메시지를 내보냅니다. 먼저 크리처 로컬 채널을
+해결한 뒤 환경의 공유 채널을 확인합니다. 직접 실행됩니다.
 
-- Args: `channel`, `content`, `sender` (optional).
+- 인수: `channel`, `content`, `sender` (선택 사항).
 
-### Introspection
+### 인트로스펙션
 
-**`info`** — Load on-demand documentation for any tool or sub-agent.
-Delegates to skill manifests under
-`src/kohakuterrarium/builtin_skills/` and per-agent overrides. Direct.
+**`info`** — 임의 도구 또는 하위 에이전트에 대한 온디맨드 문서를
+로드합니다. `src/kohakuterrarium/builtin_skills/` 아래의 skill manifest와
+에이전트별 override에 위임합니다. 직접 실행됩니다.
 
-- Args: `target` (tool or sub-agent name).
+- 인수: `target` (도구 또는 하위 에이전트 이름).
 
-**`stop_task`** — Cancel a running background task or trigger by id. Direct.
+**`stop_task`** — 실행 중인 백그라운드 작업 또는 트리거를 id로
+취소합니다. 직접 실행됩니다.
 
-- Args: `job_id` (job id from any tool call; or the trigger id returned by `add_timer`/`watch_channel`/`add_schedule`).
+- 인수: `job_id`(임의 도구 호출의 job id, 또는 `add_timer`/`watch_channel`/`add_schedule`이 반환한 trigger id).
 
-### Setup-able triggers (exposed as tools via `type: trigger`)
+### 설정 가능한 트리거(`type: trigger`를 통해 도구로 노출)
 
-Each universal trigger class is wrapped as its own tool via
-`modules/trigger/callable.py:CallableTriggerTool`. A creature opts in by
-listing the trigger's `setup_tool_name` under `tools:` with
-`type: trigger`. The tool's description is prefixed with
-`**Trigger** — ` so the LLM knows calling it installs a long-lived
-side-effect. All three return immediately with the installed trigger
-id; the trigger itself runs in the background.
+각 universal trigger 클래스는
+`modules/trigger/callable.py:CallableTriggerTool`을 통해 자체 도구로
+감싸집니다. 크리처는 `tools:` 아래에 트리거의 `setup_tool_name`을
+`type: trigger`와 함께 나열하여 opt in합니다. 도구 설명에는
+`**Trigger** — ` 접두사가 붙어서, LLM이 이를 호출하면 오래 지속되는
+부수 효과를 설치한다는 점을 알 수 있습니다. 세 도구 모두 설치된
+trigger id를 즉시 반환하며, 트리거 자체는 백그라운드에서 실행됩니다.
 
-**`add_timer`** (wraps `TimerTrigger`) — Install a periodic timer.
+**`add_timer`** (`TimerTrigger` 래핑) — 주기적 타이머를 설치합니다.
 
-- Args: `interval` (seconds, required), `prompt` (required), `immediate` (bool, default false).
+- 인수: `interval` (초, 필수), `prompt` (필수), `immediate` (bool, 기본값 false).
 
-**`watch_channel`** (wraps `ChannelTrigger`) — Listen on a named channel.
+**`watch_channel`** (`ChannelTrigger` 래핑) — 이름 있는 채널을 수신합니다.
 
-- Args: `channel_name` (required), `prompt` (optional, supports `{content}`), `filter_sender` (optional).
-- The agent's own name is auto-set as `ignore_sender` to prevent self-triggering.
+- 인수: `channel_name` (필수), `prompt` (선택 사항, `{content}` 지원), `filter_sender` (선택 사항).
+- 자체 트리거를 방지하기 위해 에이전트 자신의 이름이 `ignore_sender`로 자동 설정됩니다.
 
-**`add_schedule`** (wraps `SchedulerTrigger`) — Clock-aligned schedule.
+**`add_schedule`** (`SchedulerTrigger` 래핑) — 시계에 맞춘 스케줄입니다.
 
-- Args: `prompt` (required); exactly one of `every_minutes`, `daily_at` (HH:MM), `hourly_at` (0-59).
+- 인수: `prompt` (필수); `every_minutes`, `daily_at` (HH:MM), `hourly_at` (0-59) 중 정확히 하나.
 
-### Group tools
+### 그룹 도구
 
-These mutate or inspect the [graph](../concepts/glossary.md#graph) the
-caller belongs to. They split into two tiers:
+이 도구들은 호출자가 속한 [graph](../concepts/glossary.md#graph)를
+변경하거나 검사합니다. 두 계층으로 나뉩니다.
 
-**Basic** — registered on every creature in a graph. The tool body
-gates per-call (e.g., `group_send` enforces the privileged-recipient
-rule for non-privileged callers):
+**Basic** — graph의 모든 크리처에 등록됩니다. 도구 본문은 호출별로
+게이트를 적용합니다(예: `group_send`는 권한 없는 호출자에게
+privileged-recipient 규칙을 강제함).
 
-- **`send_channel`** — Broadcast a message to a channel the caller is
-  wired to send on. Args: `channel`, `content`.
-- **`group_send`** — Direct point-to-point send to another creature in
-  the caller's graph (bypasses channels). Non-privileged callers can
-  only target privileged recipients (workers report to supervisors,
-  not peer-workers). Args: `target_creature_id`, `content`.
+- **`send_channel`** — 호출자가 전송하도록 연결된 채널에 메시지를
+  브로드캐스트합니다. 인수: `channel`, `content`.
+- **`group_send`** — 호출자 graph 안의 다른 크리처로 직접 point-to-point
+  전송을 수행합니다(채널 우회). 권한 없는 호출자는 privileged recipient만
+  대상으로 삼을 수 있습니다(worker는 supervisor에게 보고하며,
+  peer-worker에게는 보고하지 않음). 인수: `target_creature_id`, `content`.
 
-**Privileged** — registered ONLY on
-[privileged nodes](../concepts/glossary.md#privileged-node):
+**Privileged** — [privileged node](../concepts/glossary.md#privileged-node)에만
+등록됩니다.
 
-- **`group_add_node`** — Spawn a creature into the caller's graph.
-  Args: `config_path` (file or `@pkg/ref`), optional `name`, `llm`,
-  `pwd`. Returns the new creature's id.
-- **`group_remove_node`** — Stop and remove a creature from the
-  graph. May trigger an [auto-split](../concepts/glossary.md#auto-split--auto-merge)
-  if it was a bridge. Args: `creature_id`.
-- **`group_start_node`** / **`group_stop_node`** — Start or stop a
-  creature without removing it. Args: `creature_id`.
-- **`group_channel`** — CRUD on channels and per-creature wiring.
-  Args: `action` ∈ `create` | `delete` | `wire` | `unwire`,
-  `channel`, optional `creature_id` and `direction`. Cross-graph
-  wires route through `Terrarium.connect` and may auto-merge.
-- **`group_wire`** — CRUD on output-wiring edges. Args: `action` ∈
-  `add` | `remove`, plus an edge spec (`from`, `to`, optional
+- **`group_add_node`** — 호출자의 graph 안에 크리처를 생성합니다.
+  인수: `config_path`(파일 또는 `@pkg/ref`), 선택 사항 `name`, `llm`,
+  `pwd`. 새 크리처의 id를 반환합니다.
+- **`group_remove_node`** — graph에서 크리처를 중지하고 제거합니다.
+  해당 크리처가 bridge였다면 [auto-split](../concepts/glossary.md#auto-split--auto-merge)을
+  트리거할 수 있습니다. 인수: `creature_id`.
+- **`group_start_node`** / **`group_stop_node`** — 크리처를 제거하지 않고
+  시작하거나 중지합니다. 인수: `creature_id`.
+- **`group_channel`** — 채널 및 크리처별 wiring에 대한 CRUD입니다.
+  인수: `action` ∈ `create` | `delete` | `wire` | `unwire`,
+  `channel`, 선택 사항 `creature_id` 및 `direction`. Cross-graph wire는
+  `Terrarium.connect`를 통해 라우팅되며 auto-merge될 수 있습니다.
+- **`group_wire`** — output-wiring edge에 대한 CRUD입니다. 인수:
+  `action` ∈ `add` | `remove`, 그리고 edge spec(`from`, `to`, 선택 사항
   `with_content`, `prompt`).
-- **`group_status`** — Snapshot the caller's graph: creatures (with
-  status, privilege, parent), channels (with history pointers,
-  connected creatures), output wires, and the available catalog to
-  spawn from. Args: none.
+- **`group_status`** — 호출자의 graph 스냅샷입니다. 크리처(상태, 권한,
+  parent 포함), 채널(history pointer, 연결된 크리처 포함), output wire,
+  그리고 생성 가능한 catalog를 포함합니다. 인수: 없음.
 
 ---
 
-## Sub-agents
+## 하위 에이전트
 
-Shipped sub-agent configs under
-`src/kohakuterrarium/builtins/subagents/`. Reference them in a creature
-config under `subagents:` by name.
+제공되는 하위 에이전트 config는 `src/kohakuterrarium/builtins/subagents/`
+아래에 있습니다. 크리처 config의 `subagents:` 아래에서 이름으로
+참조합니다.
 
-All builtin sub-agents load `default_plugins: ["auto-compact"]` and the unified
-`budget` plugin with minimal runtime options: turn soft/hard `40/60`, tool-call
-soft/hard `75/100`, and no walltime budget.
+모든 내장 하위 에이전트는 `default_plugins: ["auto-compact"]`와 통합
+`budget` 플러그인을 최소 런타임 옵션으로 로드합니다. turn soft/hard는
+`40/60`, tool-call soft/hard는 `75/100`이며 walltime budget은 없습니다.
 
-| Name | Tools | Purpose |
+| 이름 | 도구 | 목적 |
 |---|---|---|
-| `worker` | `read`, `write`, `bash`, `glob`, `grep`, `edit`, `multi_edit` | Fix bugs, refactor, run validations. |
-| `coordinator` | `send_message`, `scratchpad` | Decompose → dispatch → aggregate. |
-| `explore` | `glob`, `grep`, `read`, `tree`, `bash` | Read-only exploration. |
-| `plan` | `explore` tools + `think` | Read-only planning. |
-| `research` | `web_search`, `web_fetch`, `read`, `write`, `think`, `scratchpad` | External research. |
-| `critic` | `read`, `glob`, `grep`, `tree`, `bash` | Code review. |
-| `response` | `read` | User-facing copy generator. Typically `output_to: external`. |
-| `memory_read` | `tree`, `read`, `grep` over the memory folder | Recall from agent memory. |
-| `memory_write` | `tree`, `read`, `write` | Persist findings into memory. |
-| `summarize` | (no tools) | Condense conversation for handoff or reset. |
+| `worker` | `read`, `write`, `bash`, `glob`, `grep`, `edit`, `multi_edit` | 버그 수정, 리팩터링, 검증 실행. |
+| `coordinator` | `send_message`, `scratchpad` | 분해 → dispatch → 집계. |
+| `explore` | `glob`, `grep`, `read`, `tree`, `bash` | 읽기 전용 탐색. |
+| `plan` | `explore` tools + `think` | 읽기 전용 계획 수립. |
+| `research` | `web_search`, `web_fetch`, `read`, `write`, `think`, `scratchpad` | 외부 조사. |
+| `critic` | `read`, `glob`, `grep`, `tree`, `bash` | 코드 리뷰. |
+| `response` | `read` | 사용자 대상 문안 생성기. 일반적으로 `output_to: external`입니다. |
+| `memory_read` | memory folder에 대한 `tree`, `read`, `grep` | 에이전트 메모리에서 회상. |
+| `memory_write` | `tree`, `read`, `write` | 발견 내용을 메모리에 영속화. |
+| `summarize` | (도구 없음) | handoff 또는 reset을 위해 대화를 압축. |
 
 ---
 
-## Inputs
+## 입력
 
-Shipped input modules under `src/kohakuterrarium/builtins/inputs/`.
+제공되는 입력 모듈은 `src/kohakuterrarium/builtins/inputs/` 아래에
+있습니다.
 
-**`cli`** — Stdin prompt. Options: `prompt`, `exit_commands`.
+**`cli`** — Stdin 프롬프트입니다. 옵션: `prompt`, `exit_commands`.
 
-**`cli_nonblocking`** — Same surface as `cli` but returns control to
-the event loop between keystrokes (useful when triggers fire during
-input).
+**`cli_nonblocking`** — 표면은 `cli`와 같지만 키 입력 사이에 event loop로
+제어를 돌려줍니다(input 중 트리거가 발화할 때 유용함).
 
-**`none`** — No input. For trigger-only agents.
+**`none`** — 입력이 없습니다. 트리거 전용 에이전트에 사용합니다.
 
-Audio/ASR implementations are not built-ins. The conversational example ships
-opt-in `ASRModule`/Whisper custom input files under
-`examples/agent-apps/conversational/custom/`; load them with `type: custom`.
+Audio/ASR 구현은 내장 기능이 아닙니다. 대화형 예제는
+`examples/agent-apps/conversational/custom/` 아래에 opt-in
+`ASRModule`/Whisper custom 입력 파일을 제공합니다. `type: custom`으로
+로드하세요.
 
-Two further input types are resolved dynamically:
+두 가지 추가 입력 유형은 동적으로 해석됩니다.
 
-- `tui` — mounted by the Textual app when running under TUI mode.
-- `custom` / `package` — loaded via `module` + `class` fields.
+- `tui` — TUI 모드에서 실행할 때 Textual 앱이 마운트합니다.
+- `custom` / `package` — `module` + `class` 필드를 통해 로드됩니다.
 
 ---
 
-## Outputs
+## 출력
 
-Shipped output modules under `src/kohakuterrarium/builtins/outputs/`.
+제공되는 출력 모듈은 `src/kohakuterrarium/builtins/outputs/` 아래에
+있습니다.
 
-**`stdout`** — Print to stdout. Options:
+**`stdout`** — stdout에 출력합니다. 옵션:
 `prefix`, `suffix`, `stream_suffix`, `flush_on_stream`.
 
-**`stdout_prefixed`** — `stdout` with a per-line prefix, useful for
-tagging side outputs.
+**`stdout_prefixed`** — 줄마다 prefix를 붙이는 `stdout`입니다. 보조 출력을
+태그하는 데 유용합니다.
 
-**`console_tts`** — Console-only TTS shim that prints the synthesized
-text character-by-character with a configurable `char_delay`. Intended
-for demos and testing — no audio backend.
+**`console_tts`** — 합성된 텍스트를 설정 가능한 `char_delay`로 문자 단위로
+출력하는 콘솔 전용 TTS shim입니다. 데모와 테스트용이며 오디오 백엔드는
+없습니다.
 
-**`dummy_tts`** — Silent TTS that fires the usual TTS lifecycle
-events without any output. Useful in tests.
+**`dummy_tts`** — 출력 없이 일반적인 TTS lifecycle 이벤트를 발생시키는
+무음 TTS입니다. 테스트에 유용합니다.
 
-Additional routed types:
+추가 라우팅 유형:
 
-- `tui` — renders into the Textual TUI widget tree.
-- `custom` / `package` — loaded via `module` + `class`.
+- `tui` — Textual TUI widget tree로 렌더링합니다.
+- `custom` / `package` — `module` + `class`를 통해 로드됩니다.
 
-There is no plain `tts` registry key. Real TTS backends (Fish, Edge,
-OpenAI, etc.) are shipped as custom/package outputs that subclass
-`TTSModule`.
+일반 `tts` registry key는 없습니다. 실제 TTS 백엔드(Fish, Edge,
+OpenAI 등)는 `TTSModule`의 하위 클래스인 custom/package 출력으로
+제공됩니다.
 
 ---
 
-## User commands
+## 사용자 명령
 
-Slash commands available inside input modules. Under
-`src/kohakuterrarium/builtins/user_commands/`.
+입력 모듈 안에서 사용할 수 있는 slash command입니다.
+`src/kohakuterrarium/builtins/user_commands/` 아래에 있습니다.
 
-| Command | Aliases | Purpose |
+| 명령 | 별칭 | 목적 |
 |---|---|---|
-| `/help` | `/h`, `/?` | List commands. |
-| `/status` | `/info` | Model, message count, tools, jobs, compact state. |
-| `/clear` | | Clear conversation (the session log retains history). |
-| `/model [name]` | `/llm` | Show current model or switch profile. Accepts canonical `provider/name[@variations]`. |
-| `/compact` | | Manual context compaction. |
-| `/regen` | `/regenerate`, `/retry` | Re-run the last assistant turn as a sibling branch. |
-| `/edit <message_index> <new content>` | — | Edit a past user message and re-run from that point as a new branch. |
-| `/branch [<turn> <branch_id>\|latest]` | `/br` | List or switch the live branch for regen/edit alternatives. |
-| `/fork [event_id] [--name name]` | — | Copy the current session into a new `.kohakutr` file for alternate exploration. |
-| `/plugin [list\|enable\|disable\|toggle] [name]` | `/plugins` | Inspect or toggle plugins. |
-| `/skill [list\|enable\|disable\|toggle\|show] [name]` | `/skills` | Inspect or toggle procedural skills. |
-| `/<skill-name> [args]` | — | User-invoke path for an enabled procedural skill when no built-in slash command shadows that name. |
-| `/exit` | `/quit`, `/q` | Graceful exit. On web, a force flag may be required. |
+| `/help` | `/h`, `/?` | 명령 목록을 표시합니다. |
+| `/status` | `/info` | 모델, 메시지 수, 도구, job, compact 상태. |
+| `/clear` | | 대화를 지웁니다(session log에는 이력이 유지됨). |
+| `/model [name]` | `/llm` | 현재 모델을 표시하거나 profile을 전환합니다. 정규 `provider/name[@variations]`를 허용합니다. |
+| `/compact` | | 수동 context compaction. |
+| `/regen` | `/regenerate`, `/retry` | 마지막 assistant turn을 sibling branch로 다시 실행합니다. |
+| `/edit <message_index> <new content>` | — | 과거 사용자 메시지를 편집하고 그 지점부터 새 branch로 다시 실행합니다. |
+| `/branch [<turn> <branch_id>\|latest]` | `/br` | regen/edit 대안에 대한 live branch를 나열하거나 전환합니다. |
+| `/fork [event_id] [--name name]` | — | 대체 탐색을 위해 현재 session을 새 `.kohakutr` 파일로 복사합니다. |
+| `/plugin [list\|enable\|disable\|toggle] [name]` | `/plugins` | 플러그인을 검사하거나 토글합니다. |
+| `/skill [list\|enable\|disable\|toggle\|show] [name]` | `/skills` | procedural skill을 검사하거나 토글합니다. |
+| `/<skill-name> [args]` | — | 활성화된 procedural skill에 대한 사용자 호출 경로입니다. 같은 이름을 가리는 내장 slash command가 없어야 합니다. |
+| `/exit` | `/quit`, `/q` | 정상 종료합니다. 웹에서는 force flag가 필요할 수 있습니다. |
 
 ---
 
-## Framework commands
+## 프레임워크 명령
 
-Inline directives the LLM can emit instead of a tool call. They talk
-to the framework directly (no tool round-trip). Defined under
-`src/kohakuterrarium/commands/`.
+LLM이 도구 호출 대신 내보낼 수 있는 inline directive입니다. 프레임워크와
+직접 통신합니다(도구 왕복 없음). `src/kohakuterrarium/commands/` 아래에
+정의되어 있습니다.
 
-Framework commands use the **same syntax family** as tool calls — they follow the creature's configured `tool_format` (bracket / XML / native). The default bracket form with bare-identifier placeholders:
+프레임워크 명령은 도구 호출과 **같은 syntax family**를 사용합니다. 즉,
+크리처에 설정된 `tool_format`(bracket / XML / native)을 따릅니다. 기본
+bracket 형식과 bare-identifier placeholder는 다음과 같습니다.
 
-- `[/info]tool_or_subagent[info/]` — Load a tool's, sub-agent's, or procedural skill's documentation on demand.
-- `[/read_job]job_id[read_job/]` — Read output from a background job. Supports `--lines N` and `--offset M` in the body.
-- `[/jobs][jobs/]` — List running jobs with IDs.
-- `[/wait]job_id[wait/]` — Block the current turn until a background job finishes.
-- `[/skill]skill_name [args][skill/]` — Return a procedural skill body to the model for explicit invocation.
+- `[/info]tool_or_subagent[info/]` — 도구, 하위 에이전트, 또는 procedural skill의 문서를 온디맨드로 로드합니다.
+- `[/read_job]job_id[read_job/]` — 백그라운드 job의 출력을 읽습니다. 본문에서 `--lines N` 및 `--offset M`을 지원합니다.
+- `[/jobs][jobs/]` — 실행 중인 job과 ID를 나열합니다.
+- `[/wait]job_id[wait/]` — 백그라운드 job이 끝날 때까지 현재 turn을 차단합니다.
+- `[/skill]skill_name [args][skill/]` — 명시적 호출을 위해 procedural skill 본문을 모델에 반환합니다.
 
-Command names share a namespace with tool names; the command for reading job output is called `read_job` to avoid colliding with the `read` file-reader tool. Defined under `src/kohakuterrarium/commands/`.
+명령 이름은 도구 이름과 namespace를 공유합니다. job 출력을 읽는 명령은
+`read` 파일 읽기 도구와 충돌하지 않도록 `read_job`이라고 합니다.
+`src/kohakuterrarium/commands/` 아래에 정의되어 있습니다.
 
 ---
 
-## LLM providers
+## LLM 제공자
 
-Built-in provider types (backends):
+내장 제공자 유형(백엔드):
 
-| Provider | Backend type | Transport | Notes |
+| 제공자 | 백엔드 유형 | 전송 | 비고 |
 |---|---|---|---|
-| `codex` | `codex` | Codex OAuth (ChatGPT subscription) | `kt login codex`; routed via `CodexOAuthProvider`. Ships provider-native tool support such as `image_gen`. |
-| `openai` | `openai` | OpenAI `/chat/completions` | API-key auth (`OPENAI_API_KEY`). |
-| `openrouter` | `openai` | OpenAI-compat against OpenRouter | API-key auth (`OPENROUTER_API_KEY`); unified `reasoning` param. |
-| `anthropic` | `anthropic` | Anthropic-compatible Messages API | API-key auth (`ANTHROPIC_API_KEY`). Uses the official `anthropic` SDK. Claude-specific knobs go through `extra_body` (`thinking.*`, `output_config.*`). Prompt-caching markers are auto-applied unless disabled. |
-| `gemini` | `openai` | Google's OpenAI-compat endpoint | API-key auth (`GEMINI_API_KEY`). |
+| `codex` | `codex` | Codex OAuth (ChatGPT subscription) | `kt login codex`; `CodexOAuthProvider`를 통해 라우팅됩니다. `image_gen` 같은 provider-native tool 지원을 포함합니다. |
+| `openai` | `openai` | OpenAI `/chat/completions` | API-key 인증(`OPENAI_API_KEY`). |
+| `openrouter` | `openai` | OpenRouter 대상 OpenAI-compat | API-key 인증(`OPENROUTER_API_KEY`); 통합 `reasoning` param. |
+| `anthropic` | `anthropic` | Anthropic-compatible Messages API | API-key 인증(`ANTHROPIC_API_KEY`). 공식 `anthropic` SDK를 사용합니다. Claude별 knob은 `extra_body`(`thinking.*`, `output_config.*`)를 통해 전달됩니다. 비활성화하지 않으면 prompt-caching marker가 자동 적용됩니다. |
+| `gemini` | `openai` | Google의 OpenAI-compat endpoint | API-key 인증(`GEMINI_API_KEY`). |
 | `mimo` | `openai` | Xiaomi MiMo | `kt login mimo`. |
 
-Canonical backend types are `openai`, `anthropic`, and `codex`. Legacy
-`codex-oauth` backend type values are silently migrated on read (see
-[configuration reference](configuration.md#llm-profiles-kohakuterrariumllm_profilesyaml)).
+정규 backend type은 `openai`, `anthropic`, `codex`입니다. 기존
+`codex-oauth` backend type 값은 읽을 때 자동으로 마이그레이션됩니다
+([설정 레퍼런스](configuration.md#llm-profiles-kohakuterrariumllm_profilesyaml) 참조).
 
-## LLM presets
+## LLM 프리셋
 
-Shipped in `src/kohakuterrarium/llm/presets.py`. Use them as `llm:` or
-`--llm` values.
+`src/kohakuterrarium/llm/presets.py`에 포함되어 제공됩니다. `llm:` 또는
+`--llm` 값으로 사용합니다.
 
-Naming convention (post-2026-04 refactor):
+명명 규칙(2026-04 리팩터 이후):
 
-- Direct / native-API variants are the primary name
+- Direct / native-API variant가 기본 이름입니다
   (`claude-opus-4.7`, `gemini-3.1-pro`, `mimo-v2-pro`).
-- OpenRouter-routed variants use the `-or` suffix
+- OpenRouter로 라우팅되는 variant는 `-or` suffix를 사용합니다
   (`claude-opus-4.7-or`).
-- OpenAI is an exception: `gpt-5.4` stays bound to the **Codex OAuth**
-  provider; the direct OpenAI API variant uses `-api`, OpenRouter uses
-  `-or`.
-- Legacy names (`claude-opus-4.6-direct`, `or-gpt-5.4`,
-  `gemini-3.1-pro-direct`, `mimo-v2-pro-direct`, …) survive as aliases
-  so existing configs keep working.
+- OpenAI는 예외입니다. `gpt-5.4`는 **Codex OAuth** 제공자에 계속
+  바인딩됩니다. 직접 OpenAI API variant는 `-api`, OpenRouter는
+  `-or`를 사용합니다.
+- 기존 이름(`claude-opus-4.6-direct`, `or-gpt-5.4`,
+  `gemini-3.1-pro-direct`, `mimo-v2-pro-direct`, …)은 alias로 유지되어
+  기존 config가 계속 동작합니다.
 
-### OpenAI via Codex OAuth
+### Codex OAuth를 통한 OpenAI
 
 - `gpt-5.5`
-- `gpt-5.4` (aliases: `gpt5`, `gpt54`)
+- `gpt-5.4` (별칭: `gpt5`, `gpt54`)
 - `gpt-5.3-codex` (`gpt53`)
 - `gpt-5.1`
-- `gpt-4o-codex` (aliases: `gpt4o`, `gpt-4o`)
-- `gpt-4o-mini-codex` (alias: `gpt-4o-mini`)
+- `gpt-4o-codex` (별칭: `gpt4o`, `gpt-4o`)
+- `gpt-4o-mini-codex` (별칭: `gpt-4o-mini`)
 
-### OpenAI Direct API (`-api` suffix)
+### OpenAI 직접 API (`-api` 접미사)
 
-- `gpt-5.4-api` (legacy alias: `gpt-5.4-direct`)
+- `gpt-5.4-api` (기존 별칭: `gpt-5.4-direct`)
 - `gpt-5.4-mini-api` (`gpt-5.4-mini-direct`)
 - `gpt-5.4-nano-api` (`gpt-5.4-nano-direct`)
 - `gpt-5.3-codex-api` (`gpt-5.3-codex-direct`)
@@ -399,9 +406,9 @@ Naming convention (post-2026-04 refactor):
 - `gpt-4o-api` (`gpt-4o-direct`)
 - `gpt-4o-mini-api` (`gpt-4o-mini-direct`)
 
-### OpenAI via OpenRouter (`-or` suffix)
+### OpenRouter를 통한 OpenAI (`-or` 접미사)
 
-- `gpt-5.4-or` (legacy alias: `or-gpt-5.4`)
+- `gpt-5.4-or` (기존 별칭: `or-gpt-5.4`)
 - `gpt-5.4-mini-or` (`or-gpt-5.4-mini`)
 - `gpt-5.4-nano-or` (`or-gpt-5.4-nano`)
 - `gpt-5.3-codex-or` (`or-gpt-5.3-codex`)
@@ -409,33 +416,33 @@ Naming convention (post-2026-04 refactor):
 - `gpt-4o-or` (`or-gpt-4o`)
 - `gpt-4o-mini-or` (`or-gpt-4o-mini`)
 
-### Anthropic Claude Direct (no suffix — primary)
+### Anthropic Claude 직접 연결 (접미사 없음 — 기본)
 
-Routed through the native Anthropic-compatible Messages API. Effort via
-`extra_body.output_config.effort`.
+네이티브 Anthropic-compatible Messages API를 통해 라우팅됩니다. Effort는
+`extra_body.output_config.effort`를 통해 전달됩니다.
 
-- `claude-opus-4.7` (aliases: `claude-opus`, `opus`)
-- `claude-opus-4.6` (legacy alias: `claude-opus-4.6-direct`)
-- `claude-sonnet-4.6` (aliases: `claude`, `claude-sonnet`, `sonnet`; legacy: `claude-sonnet-4.6-direct`)
-- `claude-haiku-4.5` (aliases: `claude-haiku`, `haiku`; legacy: `claude-haiku-4.5-direct`)
+- `claude-opus-4.7` (별칭: `claude-opus`, `opus`)
+- `claude-opus-4.6` (기존 별칭: `claude-opus-4.6-direct`)
+- `claude-sonnet-4.6` (별칭: `claude`, `claude-sonnet`, `sonnet`; 기존 별칭: `claude-sonnet-4.6-direct`)
+- `claude-haiku-4.5` (별칭: `claude-haiku`, `haiku`; 기존 별칭: `claude-haiku-4.5-direct`)
 
-### Anthropic Claude via OpenRouter (`-or` suffix)
+### OpenRouter를 통한 Anthropic Claude (`-or` 접미사)
 
 - `claude-opus-4.7-or`
 - `claude-opus-4.6-or`
 - `claude-sonnet-4.6-or`
 - `claude-sonnet-4.5-or`
 - `claude-haiku-4.5-or`
-- `claude-sonnet-4-or` (legacy alias: `claude-sonnet-4`)
-- `claude-opus-4-or` (legacy alias: `claude-opus-4`)
+- `claude-sonnet-4-or` (기존 별칭: `claude-sonnet-4`)
+- `claude-opus-4-or` (기존 별칭: `claude-opus-4`)
 
 ### Google Gemini Direct (OpenAI-compat)
 
-- `gemini-3.1-pro` (aliases: `gemini`, `gemini-pro`; legacy: `gemini-3.1-pro-direct`)
-- `gemini-3-flash` (`gemini-flash`; legacy: `gemini-3-flash-direct`)
-- `gemini-3.1-flash-lite` (`gemini-lite`; legacy: `gemini-3.1-flash-lite-direct`)
+- `gemini-3.1-pro` (별칭: `gemini`, `gemini-pro`; 기존 별칭: `gemini-3.1-pro-direct`)
+- `gemini-3-flash` (`gemini-flash`; 기존 별칭: `gemini-3-flash-direct`)
+- `gemini-3.1-flash-lite` (`gemini-lite`; 기존 별칭: `gemini-3.1-flash-lite-direct`)
 
-### Google Gemini via OpenRouter (`-or` suffix)
+### OpenRouter를 통한 Google Gemini (`-or` 접미사)
 
 - `gemini-3.1-pro-or`
 - `gemini-3-flash-or`
@@ -444,7 +451,7 @@ Routed through the native Anthropic-compatible Messages API. Effort via
 
 ### Google Gemma (OpenRouter)
 
-- `gemma-4-31b` (aliases: `gemma`, `gemma-4`)
+- `gemma-4-31b` (별칭: `gemma`, `gemma-4`)
 - `gemma-4-26b`
 
 ### Qwen (OpenRouter)
@@ -466,12 +473,12 @@ Routed through the native Anthropic-compatible Messages API. Effort via
 - `minimax-m2.7` (`minimax`)
 - `minimax-m2.5`
 
-### Xiaomi MiMo Direct (no suffix — primary)
+### Xiaomi MiMo 직접 연결 (접미사 없음 — 기본)
 
-- `mimo-v2-pro` (`mimo`; legacy alias: `mimo-v2-pro-direct`)
-- `mimo-v2-flash` (legacy alias: `mimo-v2-flash-direct`)
+- `mimo-v2-pro` (`mimo`; 기존 별칭: `mimo-v2-pro-direct`)
+- `mimo-v2-flash` (기존 별칭: `mimo-v2-flash-direct`)
 
-### Xiaomi MiMo via OpenRouter (`-or` suffix)
+### OpenRouter를 통한 Xiaomi MiMo (`-or` 접미사)
 
 - `mimo-v2-pro-or`
 - `mimo-v2-flash-or`
@@ -479,7 +486,7 @@ Routed through the native Anthropic-compatible Messages API. Effort via
 ### GLM (Z.ai, OpenRouter)
 
 - `glm-5`
-- `glm-5-turbo` (alias: `glm`)
+- `glm-5-turbo` (별칭: `glm`)
 
 ### xAI Grok (OpenRouter)
 
@@ -494,7 +501,7 @@ Routed through the native Anthropic-compatible Messages API. Effort via
 
 ### Mistral (OpenRouter)
 
-- `mistral-large-3` (aliases: `mistral`, `mistral-large`)
+- `mistral-large-3` (별칭: `mistral`, `mistral-large`)
 - `mistral-medium-3.1` (`mistral-medium`)
 - `mistral-medium-3`
 - `mistral-small-4` (`mistral-small`)
@@ -509,70 +516,72 @@ Routed through the native Anthropic-compatible Messages API. Effort via
 - `ministral-3-14b` (`ministral`)
 - `ministral-3-8b`
 
-Preset token windows (`max_context` / `max_output`) are set per preset —
-see `src/kohakuterrarium/llm/presets.py` for the exact values, or
-`kt config llm show <name>`. `controller.max_tokens` overrides
-`max_output`; to adjust the compaction window, set `compact.max_tokens`.
+프리셋 token window(`max_context` / `max_output`)는 프리셋별로 설정됩니다.
+정확한 값은 `src/kohakuterrarium/llm/presets.py` 또는
+`kt config llm show <name>`을 확인하세요. `controller.max_tokens`는
+`max_output`을 override합니다. compaction window를 조정하려면
+`compact.max_tokens`를 설정하세요.
 
-Built-in preset merging also picks up `llm_presets` contributed by
-installed packages; see
-[configuration.md — Package manifest](configuration.md#package-manifest-kohakuyaml).
+내장 프리셋 병합은 설치된 패키지가 기여한 `llm_presets`도 가져옵니다.
+[configuration.md — package manifest](configuration.md#package-manifest-kohakuyaml)를
+참조하세요.
 
-## Variation groups
+## Variation group
 
-A variation group lets one preset expose multiple knobs without
-duplicating the entry. Select with the `preset@group=option` shorthand
-in `llm:` / `--llm`, or via `controller.variation_selections`; see
-[configuration reference — Variation selector](configuration.md#variation-selector).
+Variation group은 하나의 프리셋이 항목을 복제하지 않고 여러 knob을
+노출할 수 있게 합니다. `llm:` / `--llm`에서 `preset@group=option`
+축약형으로 선택하거나 `controller.variation_selections`를 통해 선택합니다.
+[설정 레퍼런스 — variation selector](configuration.md#variation-selector)를
+참조하세요.
 
-Presets not listed here have no variation group — their defaults are
-fixed.
+여기에 나열되지 않은 프리셋에는 variation group이 없으며 기본값이
+고정되어 있습니다.
 
 ### OpenAI — Codex OAuth
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `gpt-5.5` | `reasoning` | `none`, `low`, `medium`, `high`, `xhigh` |
-| `gpt-5.5` | `speed` | `normal`, `fast` (maps to `service_tier: priority`) |
+| `gpt-5.5` | `speed` | `normal`, `fast` (`service_tier: priority`에 매핑됨) |
 | `gpt-5.4` | `reasoning` | `none`, `low`, `medium`, `high`, `xhigh` |
-| `gpt-5.4` | `speed` | `normal`, `fast` (maps to `service_tier: priority`) |
+| `gpt-5.4` | `speed` | `normal`, `fast` (`service_tier: priority`에 매핑됨) |
 | `gpt-5.3-codex` | `reasoning` | `none`, `low`, `medium`, `high`, `xhigh` |
 | `gpt-5.1` | `reasoning` | `none`, `low`, `medium`, `high`, `xhigh` |
 
-### OpenAI — Direct API (`-api` suffix)
+### OpenAI — 직접 API (`-api` 접미사)
 
-Patches `extra_body.reasoning.effort`.
+`extra_body.reasoning.effort`를 patch합니다.
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `gpt-5.4-api`, `gpt-5.4-mini-api`, `gpt-5.4-nano-api`, `gpt-5.3-codex-api`, `gpt-5.1-api` | `reasoning` | `none`, `low`, `medium`, `high`, `xhigh` |
 
-### OpenAI — OpenRouter (`-or` suffix)
+### OpenAI — OpenRouter (`-or` 접미사)
 
-Patches `extra_body.reasoning.effort` via OpenRouter's unified param.
+OpenRouter의 통합 param을 통해 `extra_body.reasoning.effort`를 patch합니다.
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `gpt-5.4-or`, `gpt-5.4-mini-or`, `gpt-5.4-nano-or`, `gpt-5.3-codex-or`, `gpt-5.1-or` | `reasoning` | `minimal`, `low`, `medium`, `high`, `xhigh` |
 
 ### Anthropic — Direct
 
-Patches `extra_body.output_config.effort` via the compat layer.
+compat layer를 통해 `extra_body.output_config.effort`를 patch합니다.
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `claude-opus-4.7` | `reasoning` | `low`, `medium`, `high`, `xhigh`, `max` |
 | `claude-opus-4.6`, `claude-sonnet-4.6` | `reasoning` | `low`, `medium`, `high`, `max` |
 
-Haiku 4.5 uses the older extended-thinking (`budget_tokens`) and has
-no variation group.
+Haiku 4.5는 이전 extended-thinking(`budget_tokens`)을 사용하며 variation
+group이 없습니다.
 
-### Anthropic — OpenRouter (`-or` suffix)
+### Anthropic — OpenRouter (`-or` 접미사)
 
-Patches `extra_body.reasoning.effort`. `xhigh` is only honoured by
-Opus 4.7.
+`extra_body.reasoning.effort`를 patch합니다. `xhigh`는 Opus 4.7에서만
+적용됩니다.
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `claude-opus-4.7-or` | `reasoning` | `minimal`, `low`, `medium`, `high`, `xhigh` |
 | `claude-opus-4.6-or`, `claude-sonnet-4.6-or`, `claude-sonnet-4.5-or`, `claude-opus-4-or`, `claude-sonnet-4-or` | `reasoning` | `minimal`, `low`, `medium`, `high` |
@@ -580,24 +589,24 @@ Opus 4.7.
 
 ### Google Gemini — Direct
 
-Patches `extra_body.google.thinking_config.thinking_level`.
+`extra_body.google.thinking_config.thinking_level`을 patch합니다.
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `gemini-3.1-pro` | `thinking` | `low`, `medium`, `high` |
 | `gemini-3-flash`, `gemini-3.1-flash-lite` | `thinking` | `minimal`, `low`, `medium`, `high` |
 
 ### Google Gemini — OpenRouter
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `gemini-3.1-pro-or`, `gemini-3-flash-or`, `gemini-3.1-flash-lite-or` | `reasoning` | `minimal`, `low`, `medium`, `high` |
 
 ### Gemma / Qwen / Kimi / MiMo / GLM — OpenRouter
 
-Share the same OpenRouter unified reasoning group (unless noted).
+같은 OpenRouter 통합 reasoning group을 공유합니다(별도 언급이 없는 경우).
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `gemma-4-31b`, `gemma-4-26b` | `reasoning` | `minimal`, `low`, `medium`, `high` |
 | `qwen3.5-plus`, `qwen3.5-flash`, `qwen3.5-397b`, `qwen3.5-27b`, `qwen3-coder`, `qwen3-coder-plus` | `reasoning` | `minimal`, `low`, `medium`, `high` |
@@ -605,109 +614,110 @@ Share the same OpenRouter unified reasoning group (unless noted).
 | `mimo-v2-pro`, `mimo-v2-flash`, `mimo-v2-pro-or`, `mimo-v2-flash-or` | `reasoning` | `minimal`, `low`, `medium`, `high` |
 | `glm-5`, `glm-5-turbo` | `reasoning` | `minimal`, `low`, `medium`, `high` |
 
-`kimi-k2-thinking` has always-on thinking — no variation group.
+`kimi-k2-thinking`은 thinking이 항상 켜져 있으며 variation group이 없습니다.
 
 ### Mistral — OpenRouter
 
-| Preset | Group | Options |
+| 프리셋 | 그룹 | 옵션 |
 |---|---|---|
 | `mistral-small-4` | `reasoning` | `none`, `high` |
 
-Other Mistral presets (`mistral-large-3`, `mistral-medium-*`,
+다른 Mistral 프리셋(`mistral-large-3`, `mistral-medium-*`,
 `mistral-small-3.2`, `codestral`, `devstral-*`, `pixtral-large`,
-`ministral-*`) are not reasoning models. `magistral-medium` and
-`magistral-small` have always-on reasoning — no variation group.
+`ministral-*`)은 reasoning 모델이 아닙니다. `magistral-medium` 및
+`magistral-small`은 reasoning이 항상 켜져 있으며 variation group이 없습니다.
 
 ### Grok / MiniMax — OpenRouter
 
-Grok 4.x (`grok-4`, `grok-4.20`, `grok-4.20-multi`, `grok-4-fast`,
-`grok-4.1-fast`, `grok-code-fast`) has mandatory non-configurable
-reasoning. `grok-3` / `grok-3-mini` are legacy non-reasoning models.
-`minimax-m2.7` / `minimax-m2.5` have mandatory reasoning. None expose
-a variation group.
+Grok 4.x(`grok-4`, `grok-4.20`, `grok-4.20-multi`, `grok-4-fast`,
+`grok-4.1-fast`, `grok-code-fast`)는 필수이며 설정할 수 없는 reasoning을
+가집니다. `grok-3` / `grok-3-mini`는 기존 non-reasoning 모델입니다.
+`minimax-m2.7` / `minimax-m2.5`는 필수 reasoning을 가집니다. 어느 것도
+variation group을 노출하지 않습니다.
 
 ---
 
-## Prompt plugins
+## 프롬프트 플러그인
 
-Shipped prompt plugins (loaded by `prompt/aggregator.py`). Ordered by
-priority (lower = earlier).
+제공되는 prompt plugin입니다(`prompt/aggregator.py`가 로드함).
+priority 순서로 정렬됩니다(낮을수록 먼저).
 
-| Priority | Name | Emits |
+| 우선순위 | 이름 | 출력 |
 |---|---|---|
-| 50 | `ToolListPlugin` | Tool name + one-line description. |
-| 45 | `FrameworkHintsPlugin` | Framework command examples (`info`, `read_job`, `jobs`, `wait`, native tool usage) and tool-call format examples. |
+| 50 | `ToolListPlugin` | 도구 이름 + 한 줄 설명. |
+| 45 | `FrameworkHintsPlugin` | 프레임워크 명령 예시(`info`, `read_job`, `jobs`, `wait`, native tool usage)와 tool-call format 예시. |
 | 40 | `EnvInfoPlugin` | `cwd`, platform, date/time. |
-| 30 | `ProjectInstructionsPlugin` | Loads `CLAUDE.md` and `.claude/rules.md`. |
+| 30 | `ProjectInstructionsPlugin` | `CLAUDE.md` 및 `.claude/rules.md`를 로드합니다. |
 
-Custom prompt plugins subclass `BasePlugin` and register via the
-`plugins` field in a creature config. See
-[plugin-hooks.md](plugin-hooks.md) for lifecycle and callback hooks.
+Custom prompt plugin은 `BasePlugin`을 상속하고 크리처 config의 `plugins`
+필드를 통해 등록합니다. lifecycle 및 callback hook은
+[plugin-hooks.md](plugin-hooks.md)를 참조하세요.
 
-Separate from prompt plugins, tools may also contribute one-line or short
-paragraph guidance into the aggregated `## Tool guidance` section.
+prompt plugin과 별개로, 도구도 집계된 `## Tool guidance` 섹션에 한 줄
+또는 짧은 문단의 지침을 기여할 수 있습니다.
 
 ---
 
-## Compose algebra
+## 합성 대수
 
-Operator precedence: `* > | > & > >>`.
+연산자 우선순위: `* > | > & > >>`.
 
-| Operator | Meaning |
+| 연산자 | 의미 |
 |---|---|
-| `a >> b` | Sequence (auto-flatten). `>> {key: fn}` forms a Router. |
-| `a & b` | Product (`asyncio.gather`; broadcast input). |
-| `a \| b` | Fallback (catch exception, try next). |
-| `a * N` | Retry (N additional attempts). |
+| `a >> b` | Sequence(auto-flatten). `>> {key: fn}` 형식은 Router를 만듭니다. |
+| `a & b` | Product(`asyncio.gather`; 입력 broadcast). |
+| `a \| b` | Fallback(예외를 잡고 다음을 시도). |
+| `a * N` | Retry(추가로 N번 시도). |
 
-Factories: `Pure`, `Sequence`, `Product`, `Fallback`, `Retry`,
-`Router`, `Iterator`. Wrapping helpers: `agent(config_path)` for
-persistent agents, `factory(config)` for ephemeral per-call agents.
-`effects.Effects()` provides a side-effect logging handle.
+Factory: `Pure`, `Sequence`, `Product`, `Fallback`, `Retry`,
+`Router`, `Iterator`. 래핑 helper: 영속 에이전트용 `agent(config_path)`,
+호출별 일회성 에이전트용 `factory(config)`.
+`effects.Effects()`는 side-effect logging handle을 제공합니다.
 
-Runnable methods: `.map(f)` (post-transform output),
-`.contramap(f)` (pre-transform input),
-`.fails_when(pred)` (raise on a predicate).
-
----
-
-## MCP surface
-
-Built-in MCP meta-tools (exposed when `mcp_servers` is configured):
-
-- `mcp_list` — list connected servers and their tools.
-- `mcp_call` — invoke a tool on a specific server.
-- `mcp_connect` — connect to a server declared in config.
-- `mcp_disconnect` — tear down a connection.
-
-Server tools are surfaced in the system prompt under
-`## Available MCP Tools`. Transports: `stdio` (subprocess), `streamable_http`
-(modern HTTP MCP), and legacy `http`/`sse` SSE endpoints.
-
-Python surface: `MCPServerConfig`, `MCPClientManager` in
-`kohakuterrarium.mcp`.
+Runnable method: `.map(f)`(출력 post-transform),
+`.contramap(f)`(입력 pre-transform),
+`.fails_when(pred)`(predicate가 참이면 raise).
 
 ---
 
-## Extensions
+## MCP 표면
 
-A package's `kohaku.yaml` may contribute `creatures`, `terrariums`,
-`tools`, `plugins`, `io`, `triggers`, `skills`, `commands`,
-`user_commands`, `prompts`, `framework_hints`, `llm_presets`, and
-`python_dependencies`. `kt extension list` inventories them. Python modules
-resolve by `module:class` refs; configs resolve via `@pkg/path`. See
-[configuration.md — Package manifest](configuration.md#package-manifest-kohakuyaml).
+내장 MCP meta-tool(`mcp_servers`가 설정된 경우 노출됨):
+
+- `mcp_list` — 연결된 서버와 해당 도구를 나열합니다.
+- `mcp_call` — 특정 서버의 도구를 호출합니다.
+- `mcp_connect` — config에 선언된 서버에 연결합니다.
+- `mcp_disconnect` — 연결을 해제합니다.
+
+서버 도구는 system prompt의 `## Available MCP Tools` 아래에 노출됩니다.
+Transport: `stdio`(subprocess), `streamable_http`(현대적 HTTP MCP), 그리고
+legacy `http`/`sse` SSE endpoint.
+
+Python 표면: `kohakuterrarium.mcp`의 `MCPServerConfig`,
+`MCPClientManager`.
 
 ---
 
-## See also
+## 확장
 
-- Concepts: [tool](../concepts/modules/tool.md),
-  [sub-agent](../concepts/modules/sub-agent.md),
-  [channel](../concepts/modules/channel.md),
-  [patterns](../concepts/patterns.md).
-- Guides: [creatures](../guides/creatures.md),
-  [custom modules](../guides/custom-modules.md),
-  [plugins](../guides/plugins.md).
-- Reference: [configuration](configuration.md),
+패키지의 `kohaku.yaml`은 `creatures`, `terrariums`, `tools`, `plugins`,
+`io`, `triggers`, `skills`, `commands`, `user_commands`, `prompts`,
+`framework_hints`, `llm_presets`, `python_dependencies`를 기여할 수
+있습니다. `kt extension list`로 목록을 확인합니다. Python 모듈은
+`module:class` ref로 해석되고, config는 `@pkg/path`를 통해 해석됩니다.
+[configuration.md — package manifest](configuration.md#package-manifest-kohakuyaml)를
+참조하세요.
+
+---
+
+## 함께 보기
+
+- 개념: [도구](../concepts/modules/tool.md),
+  [하위 에이전트](../concepts/modules/sub-agent.md),
+  [채널](../concepts/modules/channel.md),
+  [패턴](../concepts/patterns.md).
+- 가이드: [크리처](../guides/creatures.md),
+  [사용자 정의 모듈](../guides/custom-modules.md),
+  [플러그인](../guides/plugins.md).
+- 레퍼런스: [configuration](configuration.md),
   [plugin-hooks](plugin-hooks.md), [python](python.md), [cli](cli.md).

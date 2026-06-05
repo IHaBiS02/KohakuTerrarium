@@ -1,50 +1,48 @@
 ---
-title: Reference
-summary: Full-surface specifications — every field, command, endpoint, hook, and Python entry point.
+title: 레퍼런스
+summary: 전체 표면의 사양 — 모든 field, command, endpoint, hook, Python entry point입니다.
 tags:
   - reference
   - overview
 ---
 
-# Reference
+# 레퍼런스
 
-Reference pages are for exact lookup. Use them when you already know
-what you are trying to do and need the precise command, endpoint,
-class, field, or hook.
+Reference page는 정확한 lookup을 위한 문서입니다. 무엇을 하려는지 이미 알고 있고,
+정확한 command, endpoint, class, field, hook이 필요할 때 사용하세요.
 
-For mental models, read [Concepts](../concepts/README.md). For
-task-oriented paths, read [Guides](../guides/README.md).
+사고 모델은 [Concepts](../concepts/README.md)를 읽으세요. task-oriented path는
+[Guides](../guides/README.md)를 보세요.
 
 ## Pages
 
-- [CLI](cli.md) — every `kt` command and flag.
-- [HTTP and WebSocket API](http.md) — every REST route, WebSocket
-  endpoint, and Pydantic schema.
-- [Python API](python.md) — every public class, function, and protocol.
-- [Configuration](configuration.md) — every field of creature configs,
-  terrarium configs, LLM profiles, MCP catalog, and package manifests.
-- [Built-ins](builtins.md) — every shipped tool, sub-agent, input,
-  output, user command, framework command, LLM provider, and LLM
-  preset.
+- [CLI](cli.md) — 모든 `kt` command와 flag.
+- [HTTP and WebSocket API](http.md) — 모든 REST route, WebSocket endpoint,
+  Pydantic schema.
+- [Python API](python.md) — 모든 public class, function, protocol.
+- [Configuration](configuration.md) — creature config, terrarium config,
+  LLM profile, MCP catalog, package manifest의 모든 field.
+- [Built-ins](builtins.md) — shipped tool, sub-agent, input, output, user command,
+  framework command, LLM provider, LLM preset 전체.
 - [Built-in plugins](builtin-plugins.md) — sandbox, budget, permgate,
-  compact.auto: hooks, options, behaviour.
-- [Plugin hooks](plugin-hooks.md) — every lifecycle, LLM, tool,
-  sub-agent, callback, and prompt hook, with signatures and timing.
+  compact.auto: hook, option, behaviour.
+- [Plugin hooks](plugin-hooks.md) — lifecycle, LLM, tool, sub-agent, callback,
+  prompt hook 전체와 signature/timing.
 - [v1.3.0 release notes](release-notes-1.3.0.md) — final changelog,
-  compatibility notes, packaging flow, and validation summary.
+  compatibility note, packaging flow, validation summary.
 
-## What belongs here
+## 여기에 속하는 것
 
-Reference docs stay narrow and exact:
+Reference doc은 좁고 정확하게 유지합니다:
 
 - command syntax
-- API endpoints
-- Python classes and entry points
-- config fields and interface contracts
+- API endpoint
+- Python class와 entry point
+- config field와 interface contract
 
-In contrast:
+반대로:
 
-- tutorials teach a path
-- guides show how to accomplish a task
-- concepts explain why the system is shaped the way it is
-- development docs explain how to work on the framework itself
+- tutorial은 path를 가르칩니다.
+- guide는 task를 달성하는 방법을 보여줍니다.
+- concept은 시스템이 왜 그런 형태인지 설명합니다.
+- development doc은 framework 자체에서 작업하는 방법을 설명합니다.

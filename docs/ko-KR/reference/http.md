@@ -1,386 +1,386 @@
 ---
 title: HTTP API
-summary: The kt serve REST endpoints and WebSocket channels, with request / response shapes.
+summary: 요청 / 응답 형식과 함께 정리한 kt serve REST 엔드포인트 및 WebSocket 채널입니다.
 tags:
   - reference
   - http
   - api
 ---
 
-# HTTP and WebSocket API
+# HTTP 및 WebSocket API
 
-Every REST endpoint and WebSocket channel exposed by the in-package
-FastAPI server (`kt web`, `kt serve`, `python -m kohakuterrarium.api.main`).
-The API drives the Vue SPA and is suitable for any client that wants
-to control agents and terrariums from outside the process.
+패키지에 포함된 FastAPI 서버(`kt web`, `kt serve`,
+`python -m kohakuterrarium.api.main`)가 노출하는 모든 REST 엔드포인트와
+WebSocket 채널입니다. 이 API는 Vue SPA를 구동하며, 프로세스 외부에서
+에이전트와 테라리움을 제어하려는 모든 클라이언트에 적합합니다.
 
-For the shape of the serving layer and session storage, read
-[concepts/impl-notes/session-persistence](../concepts/impl-notes/session-persistence.md).
-For task-oriented use, see
-[guides/programmatic-usage](../guides/programmatic-usage.md) and
-[guides/frontend-layout](../guides/frontend-layout.md).
+서빙 계층과 세션 저장소의 구조는
+[개념/구현 참고/세션 지속성](../concepts/impl-notes/session-persistence.md)을
+읽어 보십시오. 작업 중심 사용법은
+[가이드/프로그래밍 방식 사용](../guides/programmatic-usage.md) 및
+[가이드/프런트엔드 레이아웃](../guides/frontend-layout.md)을 참고하십시오.
 
-## Server configuration
+## 서버 설정
 
-- Default host: `0.0.0.0`.
-- Default port: `8001` (auto-increments if busy under `kt web`).
-- Override via `python -m kohakuterrarium.api.main --host 127.0.0.1 --port 8080 [--reload]`.
-- `KT_SESSION_DIR` overrides the default session directory.
-- CORS is wide open: `allow_origins=["*"]`, all methods, all headers.
-- No authentication. Treat the server as trusted-local.
-- Version string: `0.1.0`. No `/v1/` URL prefix.
-- FastAPI auto-docs: `/docs` (Swagger UI), `/redoc` (ReDoc).
+- 기본 호스트: `0.0.0.0`.
+- 기본 포트: `8001`(`kt web`에서 사용 중이면 자동으로 증가합니다).
+- `python -m kohakuterrarium.api.main --host 127.0.0.1 --port 8080 [--reload]`로 재정의할 수 있습니다.
+- `KT_SESSION_DIR`은 기본 세션 디렉터리를 재정의합니다.
+- CORS는 넓게 열려 있습니다: `allow_origins=["*"]`, 모든 메서드, 모든 헤더.
+- 인증은 없습니다. 서버를 신뢰할 수 있는 로컬 대상으로 취급하십시오.
+- 버전 문자열: `0.1.0`. `/v1/` URL 접두사는 없습니다.
+- FastAPI 자동 문서: `/docs`(Swagger UI), `/redoc`(ReDoc).
 
-When `create_app(static_dir=Path)` is called with a valid built SPA
-directory:
+유효하게 빌드된 SPA 디렉터리로 `create_app(static_dir=Path)`를 호출하면
+다음이 제공됩니다.
 
-- `/assets/*` — hashed build assets.
-- `/{path}` — SPA fallback, serves `index.html` for any unmatched path.
-- `/api/*` and WebSocket routes take precedence.
+- `/assets/*` - 해시가 붙은 빌드 애셋입니다.
+- `/{path}` - SPA 폴백이며, 일치하지 않는 모든 경로에 대해 `index.html`을 제공합니다.
+- `/api/*` 및 WebSocket 라우트가 우선합니다.
 
-## Response conventions
+## 응답 규칙
 
-- Status codes: `200` success, `400` bad input, `404` missing resource,
-  `500` server error. `201` is not used.
-- Payloads are JSON unless otherwise noted.
-- Errors use FastAPI `HTTPException` with `{"detail": "<message>"}`.
+- 상태 코드: `200` 성공, `400` 잘못된 입력, `404` 리소스 없음,
+  `500` 서버 오류입니다. `201`은 사용하지 않습니다.
+- 별도로 명시하지 않는 한 페이로드는 JSON입니다.
+- 오류는 FastAPI `HTTPException`을 사용하며 형식은 `{"detail": "<message>"}`입니다.
 
 ---
 
-## Terrariums
+## 테라리움
 
 ### `POST /api/terrariums`
 
-Create and start a terrarium from a config path.
+구성 경로에서 테라리움을 만들고 시작합니다.
 
-- Body: `TerrariumCreate` (`config_path`, optional `llm`, `pwd`).
-- Response: `{"terrarium_id": str, "status": "running"}`.
-- Status: `200`, `400`.
-- Side effects: terrarium spawned; privileged `root:` node initialised; creatures
-  started; session store opened when configured.
+- 본문: `TerrariumCreate`(`config_path`, 선택적 `llm`, `pwd`).
+- 응답: `{"terrarium_id": str, "status": "running"}`.
+- 상태: `200`, `400`.
+- 부수 효과: 테라리움이 생성됩니다. 권한이 있는 `root:` 노드가 초기화됩니다.
+  크리처가 시작됩니다. 구성된 경우 세션 저장소가 열립니다.
 
 ### `GET /api/terrariums`
 
-List all running terrariums as an array of status objects (same shape
-as the single-terrarium GET below).
+실행 중인 모든 테라리움을 상태 객체 배열로 나열합니다. 형식은 아래의 단일
+테라리움 GET과 같습니다.
 
 ### `GET /api/terrariums/{terrarium_id}`
 
-Return a `TerrariumStatus`: `terrarium_id`, `name`, `running`,
-`creatures` (name → status dict), `channels` (list of channel names).
+`TerrariumStatus`를 반환합니다: `terrarium_id`, `name`, `running`,
+`creatures`(이름 -> 상태 dict), `channels`(채널 이름 목록).
 
 ### `DELETE /api/terrariums/{terrarium_id}`
 
-Stop and clean up a terrarium. Response: `{"status": "stopped"}`. Side
-effects: all creatures stopped, channels cleaned, session store closed.
+테라리움을 중지하고 정리합니다. 응답: `{"status": "stopped"}`.
+부수 효과: 모든 크리처가 중지되고, 채널이 정리되며, 세션 저장소가 닫힙니다.
 
 ### `POST /api/terrariums/{terrarium_id}/channels`
 
-Add a channel at runtime.
+런타임에 채널을 추가합니다.
 
-- Body: `ChannelAdd` (`name`, `channel_type` default `"queue"`,
+- 본문: `ChannelAdd`(`name`, `channel_type` 기본값 `"queue"`,
   `description`).
-- Response: `{"status": "created", "channel": <name>}`.
+- 응답: `{"status": "created", "channel": <name>}`.
 
 ### `GET /api/terrariums/{terrarium_id}/channels`
 
-List channels as `[{"name", "type", "description"}]`.
+채널을 `[{"name", "type", "description"}]` 형식으로 나열합니다.
 
 ### `POST /api/terrariums/{terrarium_id}/channels/{channel_name}/send`
 
-Inject a message into a channel.
+채널에 메시지를 주입합니다.
 
-- Body: `ChannelSend` (`content` as `str` or `list[ContentPartPayload]`,
-  `sender` default `"human"`).
-- Response: `{"message_id": str, "status": "sent"}`.
-- Side effects: message written to history; listeners fire their
-  `on_send` callbacks.
+- 본문: `ChannelSend`(`content`는 `str` 또는 `list[ContentPartPayload]`,
+  `sender` 기본값 `"human"`).
+- 응답: `{"message_id": str, "status": "sent"}`.
+- 부수 효과: 메시지가 기록에 작성됩니다. 리스너가 자신의
+  `on_send` 콜백을 실행합니다.
 
 ### `POST /api/terrariums/{terrarium_id}/chat/{target}`
 
-Non-streaming chat. `target` is `"root"` or a creature name.
+비스트리밍 채팅입니다. `target`은 `"root"` 또는 크리처 이름입니다.
 
-- Body: `AgentChat` (`message` or `content`).
-- Response: `{"response": <full text>}`.
+- 본문: `AgentChat`(`message` 또는 `content`).
+- 응답: `{"response": <full text>}`.
 
 ### `GET /api/terrariums/{terrarium_id}/history/{target}`
 
-Read conversation and event log. `target` is `"root"`, a creature name,
-or `"ch:<channel_name>"` for channel history. Prefers SessionStore,
-falls back to the in-memory log.
+대화와 이벤트 로그를 읽습니다. `target`은 `"root"`, 크리처 이름 또는
+채널 기록을 나타내는 `"ch:<channel_name>"`입니다. SessionStore를 우선 사용하고,
+없으면 메모리 내 로그로 폴백합니다.
 
-- Response: `{"terrarium_id", "target", "messages": [...], "events": [...], "is_processing": bool}`. Channel-history targets return `messages` and set `is_processing` to `false`.
+- 응답: `{"terrarium_id", "target", "messages": [...], "events": [...], "is_processing": bool}`. 채널 기록 대상은 `messages`를 반환하고 `is_processing`을 `false`로 설정합니다.
 
 ### `GET /api/terrariums/{terrarium_id}/scratchpad/{target}`
 
-Return the target agent's scratchpad as `{key: value}`.
+대상 에이전트의 스크래치패드를 `{key: value}`로 반환합니다.
 
 ### `PATCH /api/terrariums/{terrarium_id}/scratchpad/{target}`
 
-- Body: `ScratchpadPatch` (`updates: {key: value | null}`; `null`
-  deletes).
-- Response: updated scratchpad.
+- 본문: `ScratchpadPatch`(`updates: {key: value | null}`; `null`은
+  삭제합니다).
+- 응답: 업데이트된 스크래치패드.
 
 ### `GET /api/terrariums/{terrarium_id}/triggers/{target}`
 
-List active remote triggers:
+활성 원격 트리거를 나열합니다:
 `[{"trigger_id", "trigger_type", "running", "created_at"}]`.
 
 ### `GET /api/terrariums/{terrarium_id}/plugins/{target}`
 
-List loaded plugins with enabled/disabled state.
+로드된 플러그인을 활성화/비활성화 상태와 함께 나열합니다.
 
 ### `POST /api/terrariums/{terrarium_id}/plugins/{target}/{plugin_name}/toggle`
 
-Toggle a plugin. Response: `{"name", "enabled"}`. Calls
-`load_pending()` when enabling.
+플러그인을 토글합니다. 응답: `{"name", "enabled"}`. 활성화할 때
+`load_pending()`을 호출합니다.
 
 ### `GET /api/terrariums/{terrarium_id}/env/{target}`
 
-Return `{"pwd", "env"}` with env keys containing `secret`, `key`,
-`token`, `password`, `pass`, `private`, `auth`, `credential`
-(case-insensitive) filtered out.
+`{"pwd", "env"}`를 반환하되, `secret`, `key`, `token`, `password`,
+`pass`, `private`, `auth`, `credential`을 포함하는 env 키는
+대소문자를 구분하지 않고 필터링합니다.
 
 ### `GET /api/terrariums/{terrarium_id}/system-prompt/{target}`
 
-Return `{"text": <assembled system prompt>}`.
+`{"text": <assembled system prompt>}`를 반환합니다.
 
 ---
 
-## Creatures (inside a terrarium)
+## 크리처(테라리움 내부)
 
 ### `GET /api/terrariums/{terrarium_id}/creatures`
 
-Map of creature name to status dict.
+크리처 이름에서 상태 dict로의 맵입니다.
 
 ### `POST /api/terrariums/{terrarium_id}/creatures`
 
-Add a creature at runtime.
+런타임에 크리처를 추가합니다.
 
-- Body: `CreatureAdd` (`name`, `config_path`, `listen_channels`,
+- 본문: `CreatureAdd`(`name`, `config_path`, `listen_channels`,
   `send_channels`).
-- Response: `{"creature": <name>, "status": "running"}`.
+- 응답: `{"creature": <name>, "status": "running"}`.
 
 ### `DELETE /api/terrariums/{terrarium_id}/creatures/{name}`
 
-Remove a creature. Response: `{"status": "removed"}`.
+크리처를 제거합니다. 응답: `{"status": "removed"}`.
 
 ### `POST /api/terrariums/{terrarium_id}/creatures/{name}/interrupt`
 
-Interrupt the creature's current `agent.process()` without terminating
-it. Response: `{"status": "interrupted", "creature": <name>}`.
+크리처를 종료하지 않고 현재 `agent.process()`를 인터럽트합니다.
+응답: `{"status": "interrupted", "creature": <name>}`.
 
 ### `GET /api/terrariums/{terrarium_id}/creatures/{name}/jobs`
 
-Running and queued background jobs.
+실행 중이거나 대기 중인 백그라운드 작업입니다.
 
 ### `POST /api/terrariums/{terrarium_id}/creatures/{name}/tasks/{job_id}/stop`
 
-Cancel a running background job. Response: `{"status": "cancelled", "job_id"}`.
+실행 중인 백그라운드 작업을 취소합니다. 응답: `{"status": "cancelled", "job_id"}`.
 
 ### `POST /api/terrariums/{terrarium_id}/creatures/{name}/promote/{job_id}`
 
-Promote a direct task to the background queue.
+직접 작업을 백그라운드 큐로 승격합니다.
 
 ### `POST /api/terrariums/{terrarium_id}/creatures/{name}/model`
 
-Switch the creature's LLM without restart.
+재시작 없이 크리처의 LLM을 전환합니다.
 
-- Body: `ModelSwitch` (`model`).
-- Response: `{"status": "switched", "creature", "model"}`.
+- 본문: `ModelSwitch`(`model`).
+- 응답: `{"status": "switched", "creature", "model"}`.
 
 ### `POST /api/terrariums/{terrarium_id}/creatures/{name}/wire`
 
-Add a listen or send binding to a channel.
+채널에 listen 또는 send 바인딩을 추가합니다.
 
-- Body: `WireChannel` (`channel`, `direction` = `"listen"` or `"send"`).
-- Response: `{"status": "wired"}`.
+- 본문: `WireChannel`(`channel`, `direction` = `"listen"` 또는 `"send"`).
+- 응답: `{"status": "wired"}`.
 
 ---
 
-## Standalone agents
+## 독립 실행형 에이전트
 
 ### `POST /api/agents`
 
-Create and start an agent outside of any terrarium.
+어떤 테라리움에도 속하지 않는 에이전트를 만들고 시작합니다.
 
-- Body: `AgentCreate` (`config_path`, optional `llm`, `pwd`).
-- Response: `{"agent_id", "status": "running"}`.
+- 본문: `AgentCreate`(`config_path`, 선택적 `llm`, `pwd`).
+- 응답: `{"agent_id", "status": "running"}`.
 
 ### `GET /api/agents`
 
-List running agents.
+실행 중인 에이전트를 나열합니다.
 
 ### `GET /api/agents/{agent_id}`
 
-Return `{"agent_id", "name", "model", "running", "is_processing", ...}`. The status payload also includes tool/sub-agent and context details.
+`{"agent_id", "name", "model", "running", "is_processing", ...}`를 반환합니다. 상태 페이로드에는 도구/하위 에이전트 및 컨텍스트 세부 정보도 포함됩니다.
 
 ### `DELETE /api/agents/{agent_id}`
 
-Stop the agent. Response: `{"status": "stopped"}`.
+에이전트를 중지합니다. 응답: `{"status": "stopped"}`.
 
 ### `POST /api/agents/{agent_id}/interrupt`
 
-Interrupt current processing.
+현재 처리를 인터럽트합니다.
 
 ### `POST /api/agents/{agent_id}/regenerate`
 
-Re-run the last assistant response using current model/settings.
-Response: `{"status": "regenerating"}`.
+현재 모델/설정을 사용하여 마지막 assistant 응답을 다시 실행합니다.
+응답: `{"status": "regenerating"}`.
 
 ### `POST /api/agents/{agent_id}/messages/{msg_idx}/edit`
 
-Mutate a user message and replay from that point.
+사용자 메시지를 변경하고 해당 지점부터 다시 재생합니다.
 
-- Body: `MessageEdit` (`content`).
-- Response: `{"status": "edited"}`.
-- Side effects: truncates history at `msg_idx`, injects new message,
-  replays.
+- 본문: `MessageEdit`(`content`).
+- 응답: `{"status": "edited"}`.
+- 부수 효과: 기록을 `msg_idx`에서 자르고 새 메시지를 주입한 뒤
+  재생합니다.
 
 ### `POST /api/agents/{agent_id}/messages/{msg_idx}/rewind`
 
-Truncate the conversation without re-running. Response:
+다시 실행하지 않고 대화를 자릅니다. 응답:
 `{"status": "rewound"}`.
 
 ### `POST /api/agents/{agent_id}/promote/{job_id}`
 
-Promote a direct task to the background.
+직접 작업을 백그라운드로 승격합니다.
 
 ### `GET /api/agents/{agent_id}/plugins`
 
-List plugins and state.
+플러그인과 상태를 나열합니다.
 
 ### `POST /api/agents/{agent_id}/plugins/{plugin_name}/toggle`
 
-Enable/disable a plugin. Response: `{"name", "enabled"}`.
+플러그인을 활성화/비활성화합니다. 응답: `{"name", "enabled"}`.
 
 ### `GET /api/agents/{agent_id}/jobs`
 
-List background jobs.
+백그라운드 작업을 나열합니다.
 
 ### `POST /api/agents/{agent_id}/tasks/{job_id}/stop`
 
-Cancel a background job.
+백그라운드 작업을 취소합니다.
 
 ### `GET /api/agents/{agent_id}/history`
 
-Return `{"agent_id", "events": [...], "is_processing": bool}`. The event stream includes sibling branches; clients can replay the active branch locally or call `/branches` for a compact branch map.
+`{"agent_id", "events": [...], "is_processing": bool}`를 반환합니다. 이벤트 스트림에는 형제 브랜치가 포함됩니다. 클라이언트는 활성 브랜치를 로컬에서 재생하거나 `/branches`를 호출하여 간결한 브랜치 맵을 가져올 수 있습니다.
 
 ### `GET /api/agents/{agent_id}/branches`
 
-Return per-turn branch metadata for the branch navigator:
+브랜치 탐색기용 턴별 브랜치 메타데이터를 반환합니다:
 `{"agent_id": str, "turns": [{"turn_index": int, "branches": [int], "latest_branch": int}]}`.
 
 ### `POST /api/agents/{agent_id}/model`
 
-Switch the agent's LLM.
+에이전트의 LLM을 전환합니다.
 
-- Body: `ModelSwitch` (`model`).
-- Response: `{"status": "switched", "model"}`.
+- 본문: `ModelSwitch`(`model`).
+- 응답: `{"status": "switched", "model"}`.
 
 ### `POST /api/agents/{agent_id}/command`
 
-Execute a user slash command (e.g. `model`, `status`).
+사용자 슬래시 명령(예: `model`, `status`)을 실행합니다.
 
-- Body: `SlashCommand` (`command`, optional `args`).
-- Response: command-dependent result.
+- 본문: `SlashCommand`(`command`, 선택적 `args`).
+- 응답: 명령에 따라 달라지는 결과.
 
 ### `POST /api/agents/{agent_id}/chat`
 
-Non-streaming chat.
+비스트리밍 채팅입니다.
 
-- Body: `AgentChat`.
-- Response: `{"response": <full text>}`.
+- 본문: `AgentChat`.
+- 응답: `{"response": <full text>}`.
 
 ### `GET /api/agents/{agent_id}/scratchpad`
 
-Return scratchpad key-value map.
+스크래치패드 키-값 맵을 반환합니다.
 
 ### `PATCH /api/agents/{agent_id}/scratchpad`
 
-- Body: `ScratchpadPatch`.
-- Response: updated scratchpad.
+- 본문: `ScratchpadPatch`.
+- 응답: 업데이트된 스크래치패드.
 
 ### `GET /api/agents/{agent_id}/triggers`
 
-Active triggers as `[{trigger_id, trigger_type, running, created_at}]`.
+활성 트리거를 `[{trigger_id, trigger_type, running, created_at}]`로 반환합니다.
 
 ### `GET /api/agents/{agent_id}/env`
 
-Return `{"pwd", "env"}` with secrets filtered.
+비밀 값을 필터링한 `{"pwd", "env"}`를 반환합니다.
 
 ### `GET /api/agents/{agent_id}/system-prompt`
 
-Return `{"text": <system prompt>}`.
+`{"text": <system prompt>}`를 반환합니다.
 
 ---
 
-## Config discovery
+## 구성 탐색
 
 ### `GET /api/configs/creatures`
 
-List discoverable creature configs:
-`[{"name", "path", "description"}]`. Paths may be absolute or package
-references.
+탐색 가능한 크리처 구성을 나열합니다:
+`[{"name", "path", "description"}]`. 경로는 절대 경로이거나 패키지
+참조일 수 있습니다.
 
 ### `GET /api/configs/terrariums`
 
-List discoverable terrarium configs (same shape as above).
+탐색 가능한 테라리움 구성을 나열합니다. 형식은 위와 같습니다.
 
 ### `GET /api/configs/server-info`
 
-Return `{"cwd", "platform"}`.
+`{"cwd", "platform"}`을 반환합니다.
 
 ### `GET /api/configs/models`
 
-List every configured LLM model/profile with availability.
+구성된 모든 LLM 모델/프로필을 사용 가능 여부와 함께 나열합니다.
 
 ### `GET /api/configs/commands`
 
-List slash commands: `[{"name", "aliases", "description", "layer"}]`.
+슬래시 명령을 나열합니다: `[{"name", "aliases", "description", "layer"}]`.
 
 ---
 
-## Registry and package management
+## 레지스트리 및 패키지 관리
 
 ### `GET /api/registry`
 
-Scan local directories and installed packages. Return
-`[{"name", "type", "description", "model", "tools", "path", "source", ...}]`.
-`source` is `"local"` or a package name.
+로컬 디렉터리와 설치된 패키지를 스캔합니다.
+`[{"name", "type", "description", "model", "tools", "path", "source", ...}]`를 반환합니다.
+`source`는 `"local"` 또는 패키지 이름입니다.
 
 ### `GET /api/registry/remote`
 
-Return `{"repos": [...]}` from the bundled `registry.json`.
+번들된 `registry.json`에서 `{"repos": [...]}`를 반환합니다.
 
 ### `POST /api/registry/install`
 
-- Body: `InstallRequest` (`url`, optional `name`).
-- Response: `{"status": "installed", "name"}`.
+- 본문: `InstallRequest`(`url`, 선택적 `name`).
+- 응답: `{"status": "installed", "name"}`.
 
 ### `POST /api/registry/uninstall`
 
-- Body: `UninstallRequest` (`name`).
-- Response: `{"status": "uninstalled", "name"}`.
+- 본문: `UninstallRequest`(`name`).
+- 응답: `{"status": "uninstalled", "name"}`.
 
 ---
 
-## Sessions
+## 세션
 
 ### `GET /api/sessions`
 
-List saved sessions.
+저장된 세션을 나열합니다.
 
-Query params:
+쿼리 매개변수:
 
-| Param | Type | Default | Description |
+| 매개변수 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `limit` | int | `20` | Max sessions. |
-| `offset` | int | `0` | Skip N. |
-| `search` | str | — | Filter by name, config, agents, preview (case-insensitive). |
-| `refresh` | bool | `false` | Force rebuild of the session index. |
+| `limit` | int | `20` | 최대 세션 수입니다. |
+| `offset` | int | `0` | N개를 건너뜁니다. |
+| `search` | str | - | 이름, 구성, 에이전트, 미리보기로 필터링합니다(대소문자 구분 없음). |
+| `refresh` | bool | `false` | 세션 인덱스를 강제로 다시 빌드합니다. |
 
-Response:
+응답:
 
 ```json
 {
@@ -398,158 +398,158 @@ Response:
 }
 ```
 
-Side effects: the index is rebuilt on first request or after 30 seconds.
+부수 효과: 첫 요청 시 또는 30초 후 인덱스가 다시 빌드됩니다.
 
 ### `DELETE /api/sessions/{session_name}`
 
-Delete a session file. Response: `{"status": "deleted", "name"}`. Accepts
-stem or full filename.
+세션 파일을 삭제합니다. 응답: `{"status": "deleted", "name"}`.
+확장자를 제외한 이름 또는 전체 파일 이름을 허용합니다.
 
 ### `POST /api/sessions/{session_name}/resume`
 
-Resume a saved session.
+저장된 세션을 재개합니다.
 
-- Response: `{"instance_id", "type": "agent"|"terrarium", "session_name"}`.
-- Status codes: `200`, `400` (ambiguous prefix), `404`, `500`.
+- 응답: `{"instance_id", "type": "agent"|"terrarium", "session_name"}`.
+- 상태 코드: `200`, `400`(모호한 접두사), `404`, `500`.
 
 ### `GET /api/sessions/{session_name}/history`
 
-Session metadata and available targets.
+세션 메타데이터와 사용 가능한 대상을 반환합니다.
 
-- Response: `{"session_name", "meta", "targets"}` where targets contain
-  agent names, `"root"`, and `"ch:<channel>"` entries.
+- 응답: `{"session_name", "meta", "targets"}`. 여기서 targets에는
+  에이전트 이름, `"root"`, `"ch:<channel>"` 항목이 포함됩니다.
 
 ### `GET /api/sessions/{session_name}/history/{target}`
 
-Read-only saved history. `target` is URL-encoded; accepts `"root"`,
-creature name, or `"ch:<channel_name>"`.
+읽기 전용 저장 기록입니다. `target`은 URL 인코딩됩니다. `"root"`,
+크리처 이름 또는 `"ch:<channel_name>"`을 허용합니다.
 
-- Response: `{"session_name", "target", "meta", "messages", "events"}`.
+- 응답: `{"session_name", "target", "meta", "messages", "events"}`.
 
 ### `GET /api/sessions/{session_name}/memory/search`
 
-FTS5 / semantic / hybrid search over a saved session.
+저장된 세션에 대해 FTS5 / semantic / hybrid 검색을 수행합니다.
 
-Query params:
+쿼리 매개변수:
 
-| Param | Type | Default | Description |
+| 매개변수 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `q` | str | required | Query. |
-| `mode` | `auto\|fts\|semantic\|hybrid` | `auto` | Search mode. |
-| `k` | int | `10` | Max results. |
-| `agent` | str | — | Filter by agent. |
+| `q` | str | 필수 | 쿼리입니다. |
+| `mode` | `auto\|fts\|semantic\|hybrid` | `auto` | 검색 모드입니다. |
+| `k` | int | `10` | 최대 결과 수입니다. |
+| `agent` | str | - | 에이전트로 필터링합니다. |
 
-Response: `{"session_name", "query", "mode", "k", "count", "results"}`.
-Each result: `{content, round, block, agent, block_type, score, ts, tool_name, channel}`.
+응답: `{"session_name", "query", "mode", "k", "count", "results"}`.
+각 결과: `{content, round, block, agent, block_type, score, ts, tool_name, channel}`.
 
-Side effects: unindexed events get indexed (idempotent); uses the live
-embedder when the agent is running, otherwise loads from config.
+부수 효과: 인덱싱되지 않은 이벤트가 인덱싱됩니다(멱등). 에이전트가 실행 중이면
+라이브 embedder를 사용하고, 그렇지 않으면 구성에서 로드합니다.
 
 ### `GET /api/sessions/{session_name}/artifacts/{filepath}`
 
-Serve a binary artifact stored under the session's sibling
-`<session>.artifacts/` directory.
+세션의 형제 `<session>.artifacts/` 디렉터리 아래에 저장된 바이너리
+아티팩트를 제공합니다.
 
-- `filepath` is relative to that artifacts root (for example
+- `filepath`는 해당 아티팩트 루트에 대한 상대 경로입니다(예:
   `generated_images/cat.png`).
-- Absolute paths and traversal (`..`) are rejected with `400`.
-- Missing session artifacts or files return `404`.
-- Response is a `FileResponse` with MIME type guessed from the filename.
+- 절대 경로와 경로 순회(`..`)는 `400`으로 거부됩니다.
+- 세션 아티팩트나 파일이 없으면 `404`를 반환합니다.
+- 응답은 파일 이름에서 추정한 MIME 타입을 포함하는 `FileResponse`입니다.
 
-This is the HTTP surface used to read generated images persisted by
-provider-native tools such as `image_gen`.
+이는 `image_gen` 같은 provider-native 도구가 지속 저장한 생성 이미지를
+읽는 데 사용되는 HTTP 표면입니다.
 
 ---
 
-## Files
+## 파일
 
 ### `GET /api/files/tree`
 
-Nested file tree.
+중첩된 파일 트리입니다.
 
-Query params: `root` (required), `depth` (default `3`, clamped `1..10`).
+쿼리 매개변수: `root`(필수), `depth`(기본값 `3`, `1..10`으로 제한).
 
-Response: recursive object
+응답: 재귀 객체
 `{"name", "path", "type": "directory"|"file", "children": [...], "size"}`.
 
 ### `GET /api/files/browse`
 
-Directory-browse view for filesystem UI.
+파일 시스템 UI용 디렉터리 탐색 보기입니다.
 
-Query params: `path` (optional).
+쿼리 매개변수: `path`(선택).
 
-Response:
+응답:
 `{"current": {...}, "parent": str|null, "roots": [...], "directories": [...]}`.
 
 ### `GET /api/files/read`
 
-Read a text file.
+텍스트 파일을 읽습니다.
 
-- Query params: `path` (required).
-- Response: `{"path", "content", "size", "modified", "language"}`.
-- Errors: binary files, permission denied → `400`; missing → `404`.
+- 쿼리 매개변수: `path`(필수).
+- 응답: `{"path", "content", "size", "modified", "language"}`.
+- 오류: 바이너리 파일, 권한 거부 -> `400`; 없음 -> `404`.
 
 ### `POST /api/files/write`
 
-- Body: `FileWrite` (`path`, `content`).
-- Response: `{"success": true, "size"}`.
-- Side effects: parent directories created.
+- 본문: `FileWrite`(`path`, `content`).
+- 응답: `{"success": true, "size"}`.
+- 부수 효과: 부모 디렉터리가 생성됩니다.
 
 ### `POST /api/files/rename`
 
-- Body: `FileRename` (`old_path`, `new_path`).
-- Response: `{"success": true}`.
+- 본문: `FileRename`(`old_path`, `new_path`).
+- 응답: `{"success": true}`.
 
 ### `POST /api/files/delete`
 
-Delete a file or empty directory.
+파일 또는 빈 디렉터리를 삭제합니다.
 
-- Body: `FileDelete` (`path`).
-- Response: `{"success": true}`.
+- 본문: `FileDelete`(`path`).
+- 응답: `{"success": true}`.
 
 ### `POST /api/files/mkdir`
 
-Recursive mkdir.
+재귀적으로 mkdir을 수행합니다.
 
-- Body: `FileMkdir` (`path`).
-- Response: `{"success": true}`.
+- 본문: `FileMkdir`(`path`).
+- 응답: `{"success": true}`.
 
 ---
 
-## Settings and configuration
+## 설정 및 구성
 
-### API keys
+### API 키
 
 #### `GET /api/settings/keys`
 
-Return `{"providers": [{"provider", "backend_type", "env_var", "has_key", "masked_key", "available", "built_in"}]}`.
+`{"providers": [{"provider", "backend_type", "env_var", "has_key", "masked_key", "available", "built_in"}]}`를 반환합니다.
 
 #### `POST /api/settings/keys`
 
-- Body: `ApiKeyRequest` (`provider`, `key`).
-- Response: `{"status": "saved", "provider"}`.
+- 본문: `ApiKeyRequest`(`provider`, `key`).
+- 응답: `{"status": "saved", "provider"}`.
 
 #### `DELETE /api/settings/keys/{provider}`
 
-Response: `{"status": "removed", "provider"}`.
+응답: `{"status": "removed", "provider"}`.
 
 ### Codex
 
 #### `POST /api/settings/codex-login`
 
-Run the Codex OAuth flow server-side (server must be local). Response:
+서버 측에서 Codex OAuth 흐름을 실행합니다(서버는 로컬이어야 함). 응답:
 `{"status": "ok", "expires_at"}`.
 
 #### `GET /api/settings/codex-status`
 
-Return `{"authenticated", "expired"?}`.
+`{"authenticated", "expired"?}`를 반환합니다.
 
 #### `GET /api/settings/codex-usage`
 
-Fetch Codex usage for the past 14 days. Status: `200`, `401` (token
-refresh failed), `404` (no login).
+지난 14일간의 Codex 사용량을 가져옵니다. 상태: `200`, `401`(토큰
+갱신 실패), `404`(로그인 없음).
 
-### Backends
+### 백엔드
 
 #### `GET /api/settings/backends`
 
@@ -557,34 +557,34 @@ refresh failed), `404` (no login).
 
 #### `GET /api/settings/native-tools`
 
-Return metadata for every provider-native built-in tool:
+모든 provider-native 내장 도구의 메타데이터를 반환합니다:
 `{"tools": [{"name", "provider_support", "description"}]}`.
 
 #### `POST /api/settings/backends`
 
-- Body: `BackendRequest` (`name`, `backend_type` default `"openai"`,
+- 본문: `BackendRequest`(`name`, `backend_type` 기본값 `"openai"`,
   `base_url`, `api_key_env`, `provider_name`, `provider_native_tools`).
-- Response: `{"status": "saved", "name"}`.
+- 응답: `{"status": "saved", "name"}`.
 
 #### `DELETE /api/settings/backends/{name}`
 
-Response: `{"status": "deleted", "name"}`. Built-in backends cannot be
-deleted (`400`).
+응답: `{"status": "deleted", "name"}`. 내장 백엔드는 삭제할 수
+없습니다(`400`).
 
-### Profiles
+### 프로필
 
 #### `GET /api/settings/profiles`
 
-`{"profiles": [...]}` with fields `name, model, provider, backend_type, base_url, api_key_env, max_context, max_output, temperature, reasoning_effort, service_tier, extra_body`.
+`name, model, provider, backend_type, base_url, api_key_env, max_context, max_output, temperature, reasoning_effort, service_tier, extra_body` 필드가 있는 `{"profiles": [...]}`.
 
 #### `POST /api/settings/profiles`
 
-- Body: `ProfileRequest`.
-- Response: `{"status": "saved", "name"}`.
+- 본문: `ProfileRequest`.
+- 응답: `{"status": "saved", "name"}`.
 
 #### `DELETE /api/settings/profiles/{name}`
 
-Response: `{"status": "deleted", "name"}`.
+응답: `{"status": "deleted", "name"}`.
 
 #### `GET /api/settings/default-model`
 
@@ -592,14 +592,14 @@ Response: `{"status": "deleted", "name"}`.
 
 #### `POST /api/settings/default-model`
 
-- Body: `DefaultModelRequest` (`name`).
-- Response: `{"status": "set", "default_model"}`.
+- 본문: `DefaultModelRequest`(`name`).
+- 응답: `{"status": "set", "default_model"}`.
 
 #### `GET /api/settings/models`
 
-Same as `GET /api/configs/models`.
+`GET /api/configs/models`와 같습니다.
 
-### UI prefs
+### UI 기본 설정
 
 #### `GET /api/settings/ui-prefs`
 
@@ -607,8 +607,8 @@ Same as `GET /api/configs/models`.
 
 #### `POST /api/settings/ui-prefs`
 
-- Body: `UIPrefsUpdateRequest` (`values`).
-- Response: `{"values": <merged>}`.
+- 본문: `UIPrefsUpdateRequest`(`values`).
+- 응답: `{"values": <merged>}`.
 
 ### MCP
 
@@ -618,402 +618,398 @@ Same as `GET /api/configs/models`.
 
 #### `POST /api/settings/mcp`
 
-- Body: `MCPServerRequest`.
-- Response: `{"status": "saved", "name"}`.
+- 본문: `MCPServerRequest`.
+- 응답: `{"status": "saved", "name"}`.
 
 #### `DELETE /api/settings/mcp/{name}`
 
-Response: `{"status": "removed", "name"}`.
+응답: `{"status": "removed", "name"}`.
 
 ---
 
-## WebSocket endpoints
+## WebSocket 엔드포인트
 
-All WebSocket endpoints are bidirectional over a standard upgrade (no
-custom headers or subprotocols). Clients receive a stream of JSON
-frames and may send input frames. The server closes on error; there
-is no auto-reconnect or heartbeat — the client is responsible.
+모든 WebSocket 엔드포인트는 표준 업그레이드를 통한 양방향 통신입니다
+(사용자 지정 헤더나 하위 프로토콜 없음). 클라이언트는 JSON 프레임 스트림을
+받고 입력 프레임을 보낼 수 있습니다. 서버는 오류 시 연결을 닫습니다. 자동
+재연결이나 하트비트는 없으며 클라이언트가 책임져야 합니다.
 
 ### `WS /ws/terrariums/{terrarium_id}`
 
-Unified event stream for an entire terrarium (root + creatures +
-channels).
+전체 테라리움(root + 크리처 + 채널)을 위한 통합 이벤트 스트림입니다.
 
-Inbound frames:
+수신 프레임:
 
-- `{"type": "input", "target": "root"|<creature>, "content": str|list[dict], "message"?: str}` —
-  queues input for the target. Server acknowledges with
-  `{"type": "idle", "source": <target>, "ts": float}`.
-- Other message types are ignored.
+- `{"type": "input", "target": "root"|<creature>, "content": str|list[dict], "message"?: str}` -
+  대상에 대한 입력을 큐에 넣습니다. 서버는
+  `{"type": "idle", "source": <target>, "ts": float}`로 확인합니다.
+- 다른 메시지 타입은 무시됩니다.
 
-Outbound frames:
+송신 프레임:
 
-- `{"type": "activity", "activity_type": ..., "source", "ts", ...}` —
-  activity types include `session_info`, `tool_call`, `tool_result`,
-  `token_usage`, `job_update`, `job_completed`, and more (see
-  [Event types](#event-types)).
-- `{"type": "text", "content", "source", "ts"}` — streaming text chunk.
+- `{"type": "activity", "activity_type": ..., "source", "ts", ...}` -
+  activity 타입에는 `session_info`, `tool_call`, `tool_result`,
+  `token_usage`, `job_update`, `job_completed` 등이 포함됩니다
+  ([이벤트 유형](#이벤트-유형) 참조).
+- `{"type": "text", "content", "source", "ts"}` - 스트리밍 텍스트 청크입니다.
 - `{"type": "processing_start", "source", "ts"}`.
 - `{"type": "processing_end", "source", "ts"}`.
-- `{"type": "channel_message", "source": "channel", "channel", "sender", "content", "message_id", "timestamp", "ts", "history"?: bool}` —
-  `history` is `true` for the replay of messages that pre-date the
-  connection.
+- `{"type": "channel_message", "source": "channel", "channel", "sender", "content", "message_id", "timestamp", "ts", "history"?: bool}` -
+  `history`는 연결보다 이전에 있던 메시지 재생의 경우 `true`입니다.
 - `{"type": "error", "content", "source"?, "ts"}`.
 - `{"type": "idle", "source"?, "ts"}`.
 
-Lifecycle:
+수명 주기:
 
-- Connection accepted immediately; terrarium missing → `404` before
-  upgrade.
-- Channel history is replayed first.
-- Events stream in real time.
-- Client close is graceful; cleanup detaches outputs and removes
-  callbacks.
+- 연결은 즉시 수락됩니다. 테라리움이 없으면 업그레이드 전에 `404`입니다.
+- 채널 기록이 먼저 재생됩니다.
+- 이벤트가 실시간으로 스트리밍됩니다.
+- 클라이언트 종료는 정상적으로 처리됩니다. 정리는 출력을 분리하고 콜백을
+  제거합니다.
 
 ### `WS /ws/creatures/{agent_id}`
 
-Event stream for a standalone agent.
+독립 실행형 에이전트용 이벤트 스트림입니다.
 
-Inbound frames: `{"type": "input", "content": str|list[dict], "message"?: str}`.
+수신 프레임: `{"type": "input", "content": str|list[dict], "message"?: str}`.
 
-Outbound frames: same `activity` / `text` / `processing_*` / `error` /
-`idle` families as the terrarium stream. The first event is always
-`{"type": "activity", "activity_type": "session_info", "source", "model", "agent_name", "ts"}`.
+송신 프레임: 테라리움 스트림과 같은 `activity` / `text` /
+`processing_*` / `error` / `idle` 계열입니다. 첫 이벤트는 항상
+`{"type": "activity", "activity_type": "session_info", "source", "model", "agent_name", "ts"}`입니다.
 
 ### `WS /ws/agents/{agent_id}/chat`
 
-Simpler request-response chat channel.
+더 단순한 요청-응답 채팅 채널입니다.
 
-Inbound: `{"message": str}`.
+수신: `{"message": str}`.
 
-Outbound: `{"type": "text", "content"}`, `{"type": "done"}`,
+송신: `{"type": "text", "content"}`, `{"type": "done"}`,
 `{"type": "error", "content"}`.
 
-Stays open across multiple turns.
+여러 턴에 걸쳐 열린 상태를 유지합니다.
 
 ### `WS /ws/terrariums/{terrarium_id}/channels`
 
-Read-only channel feed for a terrarium.
+테라리움의 읽기 전용 채널 피드입니다.
 
-Outbound: `{"type": "channel_message", "channel", "sender", "content", "message_id", "timestamp"}`.
+송신: `{"type": "channel_message", "channel", "sender", "content", "message_id", "timestamp"}`.
 
 ### `WS /ws/files/{agent_id}`
 
-File-change watch on an agent's working directory.
+에이전트 작업 디렉터리의 파일 변경 감시입니다.
 
-Outbound:
+송신:
 
-- `{"type": "ready", "root"}` — watcher started.
-- `{"type": "change", "changes": [{"path", "abs_path", "action": "added"|"modified"|"deleted"}]}` —
-  batched every 1 second. Hidden/ignored directories (`.git`,
-  `node_modules`, `__pycache__`, `.venv`, `.mypy_cache`, …) are
-  filtered.
+- `{"type": "ready", "root"}` - 감시자가 시작되었습니다.
+- `{"type": "change", "changes": [{"path", "abs_path", "action": "added"|"modified"|"deleted"}]}` -
+  1초마다 배치됩니다. 숨김/무시 디렉터리(`.git`, `node_modules`,
+  `__pycache__`, `.venv`, `.mypy_cache`, ...)는 필터링됩니다.
 - `{"type": "error", "text"}`.
 
 ### `WS /ws/logs`
 
-Live tail of the server process's log file.
+서버 프로세스 로그 파일의 라이브 tail입니다.
 
-Outbound:
+송신:
 
-- `{"type": "meta", "path", "pid"}` — sent on connect.
-- `{"type": "line", "ts", "level", "module", "text"}` — streamed.
+- `{"type": "meta", "path", "pid"}` - 연결 시 전송됩니다.
+- `{"type": "line", "ts", "level", "module", "text"}` - 스트리밍됩니다.
 - `{"type": "error", "text"}`.
 
-The server first replays the last ~200 lines, then streams new ones.
+서버는 먼저 마지막 약 200줄을 재생한 뒤 새 줄을 스트리밍합니다.
 
 ### `WS /ws/terminal/{agent_id}`
 
-Interactive PTY inside the agent's working directory.
+에이전트 작업 디렉터리 내부의 대화형 PTY입니다.
 
-Inbound:
+수신:
 
-- `{"type": "input", "data": str}` — shell input (include `\n` to submit).
+- `{"type": "input", "data": str}` - 셸 입력입니다(제출하려면 `\n` 포함).
 - `{"type": "resize", "rows": int, "cols": int}`.
 
-Outbound:
+송신:
 
-- `{"type": "output", "data": str}` (UTF-8; invalid sequences replaced).
+- `{"type": "output", "data": str}`(UTF-8, 잘못된 시퀀스는 대체됨).
 - `{"type": "error", "data": str}`.
 
-Implementation:
+구현:
 
 - Unix: `pty.openpty()` + fork + exec.
-- Windows with `winpty`: ConPTY.
-- Fallback: plain pipes without PTY.
-- Initial `{"type": "output", "data": ""}` sent on connect.
-- On cleanup: SIGTERM then SIGKILL.
+- `winpty`가 있는 Windows: ConPTY.
+- 폴백: PTY 없는 일반 파이프.
+- 연결 시 초기 `{"type": "output", "data": ""}`가 전송됩니다.
+- 정리 시: SIGTERM 후 SIGKILL.
 
 ### `WS /ws/terminal/terrariums/{terrarium_id}/{target}`
 
-Same as the per-agent terminal, but resolves the creature or `"root"`
-inside a terrarium.
+에이전트별 터미널과 같지만, 테라리움 내부의 크리처 또는 `"root"`를
+해석합니다.
 
 ---
 
-## Schemas
+## 스키마
 
-Pydantic models used in request and response bodies.
+요청 및 응답 본문에 사용되는 Pydantic 모델입니다.
 
 ### `TerrariumCreate`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `config_path` | str | yes | |
-| `llm` | str \| None | no | |
-| `pwd` | str \| None | no | |
+| `config_path` | str | 예 | |
+| `llm` | str \| None | 아니요 | |
+| `pwd` | str \| None | 아니요 | |
 
 ### `TerrariumStatus`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `terrarium_id` | str | yes |
-| `name` | str | yes |
-| `running` | bool | yes |
-| `creatures` | dict | yes |
-| `channels` | list | yes |
+| `terrarium_id` | str | 예 |
+| `name` | str | 예 |
+| `running` | bool | 예 |
+| `creatures` | dict | 예 |
+| `channels` | list | 예 |
 
 ### `CreatureAdd`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `name` | str | yes | |
-| `config_path` | str | yes | |
-| `listen_channels` | list[str] | no | `[]` |
-| `send_channels` | list[str] | no | `[]` |
+| `name` | str | 예 | |
+| `config_path` | str | 예 | |
+| `listen_channels` | list[str] | 아니요 | `[]` |
+| `send_channels` | list[str] | 아니요 | `[]` |
 
 ### `ChannelAdd`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `name` | str | yes | |
-| `channel_type` | str | no | `"queue"` |
-| `description` | str | no | `""` |
+| `name` | str | 예 | |
+| `channel_type` | str | 아니요 | `"queue"` |
+| `description` | str | 아니요 | `""` |
 
 ### `ChannelSend`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `content` | `str \| list[ContentPartPayload]` | yes | |
-| `sender` | str | no | `"human"` |
+| `content` | `str \| list[ContentPartPayload]` | 예 | |
+| `sender` | str | 아니요 | `"human"` |
 
 ### `WireChannel`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `channel` | str | yes |
-| `direction` | `"listen" \| "send"` | yes |
+| `channel` | str | 예 |
+| `direction` | `"listen" \| "send"` | 예 |
 
 ### `AgentCreate`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `config_path` | str | yes | |
-| `llm` | str \| None | no | |
-| `pwd` | str \| None | no | |
+| `config_path` | str | 예 | |
+| `llm` | str \| None | 아니요 | |
+| `pwd` | str \| None | 아니요 | |
 
 ### `AgentChat`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `message` | str \| None | no |
-| `content` | list[ContentPartPayload] \| None | no |
+| `message` | str \| None | 아니요 |
+| `content` | list[ContentPartPayload] \| None | 아니요 |
 
-At least one of `message` or `content` must be provided.
+`message` 또는 `content` 중 하나 이상을 제공해야 합니다.
 
 ### `MessageEdit`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `content` | str | yes |
+| `content` | str | 예 |
 
 ### `SlashCommand`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `command` | str | yes | |
-| `args` | str | no | `""` |
+| `command` | str | 예 | |
+| `args` | str | 아니요 | `""` |
 
 ### `ModelSwitch`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `model` | str | yes |
+| `model` | str | 예 |
 
 ### `FileWrite`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `path` | str | yes |
-| `content` | str | yes |
+| `path` | str | 예 |
+| `content` | str | 예 |
 
 ### `FileRename`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `old_path` | str | yes |
-| `new_path` | str | yes |
+| `old_path` | str | 예 |
+| `new_path` | str | 예 |
 
 ### `FileDelete`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `path` | str | yes |
+| `path` | str | 예 |
 
 ### `FileMkdir`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `path` | str | yes |
+| `path` | str | 예 |
 
-### Content parts
+### 콘텐츠 파트
 
-`ContentPartPayload` is a discriminated union of `TextPartPayload`,
-`ImagePartPayload`, and `FilePartPayload`.
+`ContentPartPayload`는 `TextPartPayload`, `ImagePartPayload`,
+`FilePartPayload`의 판별 유니언입니다.
 
 **`TextPartPayload`**
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `type` | `"text"` | yes |
-| `text` | str | yes |
+| `type` | `"text"` | 예 |
+| `text` | str | 예 |
 
 **`ImageUrlPayload`**
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `url` | str | yes | |
-| `detail` | `"auto" \| "low" \| "high"` | no | `"low"` |
+| `url` | str | 예 | |
+| `detail` | `"auto" \| "low" \| "high"` | 아니요 | `"low"` |
 
 **`ContentMetaPayload`**
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `source_type` | str \| None | no |
-| `source_name` | str \| None | no |
+| `source_type` | str \| None | 아니요 |
+| `source_name` | str \| None | 아니요 |
 
 **`ImagePartPayload`**
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `type` | `"image_url"` | yes |
-| `image_url` | ImageUrlPayload | yes |
-| `meta` | ContentMetaPayload \| None | no |
+| `type` | `"image_url"` | 예 |
+| `image_url` | ImageUrlPayload | 예 |
+| `meta` | ContentMetaPayload \| None | 아니요 |
 
 **`FilePayload`**
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `path` | str \| None | no | |
-| `name` | str \| None | no | |
-| `content` | str \| None | no | |
-| `mime` | str \| None | no | |
-| `data_base64` | str \| None | no | |
-| `encoding` | `"utf-8" \| "base64" \| None` | no | |
-| `is_inline` | bool | no | `False` |
+| `path` | str \| None | 아니요 | |
+| `name` | str \| None | 아니요 | |
+| `content` | str \| None | 아니요 | |
+| `mime` | str \| None | 아니요 | |
+| `data_base64` | str \| None | 아니요 | |
+| `encoding` | `"utf-8" \| "base64" \| None` | 아니요 | |
+| `is_inline` | bool | 아니요 | `False` |
 
 **`FilePartPayload`**
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `type` | `"file"` | yes |
-| `file` | FilePayload | yes |
+| `type` | `"file"` | 예 |
+| `file` | FilePayload | 예 |
 
 ### `ScratchpadPatch`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `updates` | dict[str, str \| None] | yes |
+| `updates` | dict[str, str \| None] | 예 |
 
-`null` values delete the key.
+`null` 값은 키를 삭제합니다.
 
 ### `ApiKeyRequest`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `provider` | str | yes |
-| `key` | str | yes |
+| `provider` | str | 예 |
+| `key` | str | 예 |
 
 ### `ProfileRequest`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `name` | str | yes | |
-| `model` | str | yes | |
-| `provider` | str | no | `""` |
-| `max_context` | int | no | `128000` |
-| `max_output` | int | no | `16384` |
-| `temperature` | float \| None | no | |
-| `reasoning_effort` | str | no | `""` |
-| `service_tier` | str | no | `""` |
-| `extra_body` | dict \| None | no | |
+| `name` | str | 예 | |
+| `model` | str | 예 | |
+| `provider` | str | 아니요 | `""` |
+| `max_context` | int | 아니요 | `128000` |
+| `max_output` | int | 아니요 | `16384` |
+| `temperature` | float \| None | 아니요 | |
+| `reasoning_effort` | str | 아니요 | `""` |
+| `service_tier` | str | 아니요 | `""` |
+| `extra_body` | dict \| None | 아니요 | |
 
 ### `BackendRequest`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `name` | str | yes | |
-| `backend_type` | str | no | `"openai"` |
-| `base_url` | str | no | `""` |
-| `api_key_env` | str | no | `""` |
-| `provider_name` | str | no | `""` |
-| `provider_native_tools` | list[str] | no | `[]` |
+| `name` | str | 예 | |
+| `backend_type` | str | 아니요 | `"openai"` |
+| `base_url` | str | 아니요 | `""` |
+| `api_key_env` | str | 아니요 | `""` |
+| `provider_name` | str | 아니요 | `""` |
+| `provider_native_tools` | list[str] | 아니요 | `[]` |
 
 ### `DefaultModelRequest`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `name` | str | yes |
+| `name` | str | 예 |
 
 ### `UIPrefsUpdateRequest`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `values` | dict[str, Any] | no | `{}` |
+| `values` | dict[str, Any] | 아니요 | `{}` |
 
 ### `InstallRequest`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `url` | str | yes |
-| `name` | str \| None | no |
+| `url` | str | 예 |
+| `name` | str \| None | 아니요 |
 
 ### `UninstallRequest`
 
-| Field | Type | Required |
+| 필드 | 타입 | 필수 |
 |---|---|---|
-| `name` | str | yes |
+| `name` | str | 예 |
 
 ### `MCPServerRequest`
 
-| Field | Type | Required | Default |
+| 필드 | 타입 | 필수 | 기본값 |
 |---|---|---|---|
-| `name` | str | yes | |
-| `transport` | str | no | `"stdio"` |
-| `command` | str | no | `""` |
-| `args` | list[str] | no | `[]` |
-| `env` | dict[str, str] | no | `{}` |
-| `url` | str | no | `""` |
+| `name` | str | 예 | |
+| `transport` | str | 아니요 | `"stdio"` |
+| `command` | str | 아니요 | `""` |
+| `args` | list[str] | 아니요 | `[]` |
+| `env` | dict[str, str] | 아니요 | `{}` |
+| `url` | str | 아니요 | `""` |
 
 ---
 
-## Event types
+## 이벤트 유형
 
-Events are persisted to `SessionStore` and streamed over WebSockets.
-Every event carries `type`, `source` (originating agent/creature name),
-and `ts` (Unix seconds).
+이벤트는 `SessionStore`에 지속 저장되고 WebSocket을 통해 스트리밍됩니다.
+모든 이벤트는 `type`, `source`(원본 에이전트/크리처 이름), `ts`(Unix 초)를
+포함합니다.
 
-- `text` — streaming text chunk.
+- `text` - 스트리밍 텍스트 청크입니다.
   - `content: str`.
-- `activity: assistant_message_edited` — emitted when a `post_llm_call`
-  plugin rewrites the final assistant message.
-- `activity` — diverse type discriminated by `activity_type`, e.g.
+- `activity: assistant_message_edited` - `post_llm_call` 플러그인이 최종
+  assistant 메시지를 다시 작성할 때 발생합니다.
+- `activity` - `activity_type`으로 판별되는 다양한 타입입니다. 예:
   `session_info`, `tool_call`, `tool_result`, `token_usage`,
   `job_update`, `job_completed`, `model_switch`, `interrupt`,
   `regenerate`, `edit`, `rewind`, `promote`, `background_result`,
   `memory_compact`, `memory_search`, `memory_save`,
   `assistant_message_edited`.
-  - Additional fields depend on `activity_type`: `args`, `job_id`,
+  - 추가 필드는 `activity_type`에 따라 달라집니다: `args`, `job_id`,
     `tools_used`, `result`, `output`, `turns`, `duration`, `task`,
     `trigger_id`, `event_type`, `channel`, `sender`, `content`,
     `prompt_tokens`, `completion_tokens`, `total_tokens`,
@@ -1022,38 +1018,38 @@ and `ts` (Unix seconds).
     `compact_threshold`, `error_type`, `error`, `messages_cleared`,
     `background`, `subagent`, `tool`, `interrupted`, `final_state`.
 - `processing_start`, `processing_end`.
-- `user_input` — `content: str | list[dict]`.
-- `channel_message` — `channel`, `sender`, `content`, `message_id`,
+- `user_input` - `content: str | list[dict]`.
+- `channel_message` - `channel`, `sender`, `content`, `message_id`,
   `timestamp`.
 
-## Session storage
+## 세션 저장소
 
-Sessions live in `~/.kohakuterrarium/sessions/` with extension
-`.kohakutr` (legacy `.kt` still accepted). Binary artifacts may live in a
-sibling `<session>.artifacts/` directory. See
-[concepts/impl-notes/session-persistence](../concepts/impl-notes/session-persistence.md)
-for the table layout and resume path.
+세션은 확장자 `.kohakutr`로 `~/.kohakuterrarium/sessions/`에 저장됩니다
+(레거시 `.kt`도 여전히 허용됩니다). 바이너리 아티팩트는 형제
+`<session>.artifacts/` 디렉터리에 있을 수 있습니다. 테이블 레이아웃과
+재개 경로는
+[개념/구현 참고/세션 지속성](../concepts/impl-notes/session-persistence.md)을
+참고하십시오.
 
-## Notes for integrators
+## 통합 개발자를 위한 참고 사항
 
-- HTTP chat endpoints are non-streaming. For streaming, use the
-  matching WebSocket.
-- Channel history is included on WS connect for both
-  `/ws/terrariums/{id}` and `/ws/terrariums/{id}/channels`; historical
-  frames carry `"history": true`.
-- `/ws/files/{agent_id}` requires the agent to have a working
-  directory.
-- Terminal clients must send a `resize` frame whenever the local
-  terminal is resized.
+- HTTP 채팅 엔드포인트는 비스트리밍입니다. 스트리밍에는 대응하는
+  WebSocket을 사용하십시오.
+- WS 연결 시 `/ws/terrariums/{id}` 및 `/ws/terrariums/{id}/channels`
+  모두에 채널 기록이 포함됩니다. 기록 프레임은 `"history": true`를
+  포함합니다.
+- `/ws/files/{agent_id}`는 에이전트에 작업 디렉터리가 있어야 합니다.
+- 로컬 터미널 크기가 변경될 때마다 터미널 클라이언트는 `resize` 프레임을
+  보내야 합니다.
 
-## See also
+## 같이 보기
 
-- Concepts:
-  [session persistence](../concepts/impl-notes/session-persistence.md),
-  [boundaries](../concepts/boundaries.md).
-- Guides:
-  [programmatic usage](../guides/programmatic-usage.md),
-  [frontend layout](../guides/frontend-layout.md),
-  [sessions](../guides/sessions.md).
-- Reference: [cli](cli.md), [python](python.md),
-  [configuration](configuration.md).
+- 개념:
+  [세션 지속성](../concepts/impl-notes/session-persistence.md),
+  [경계](../concepts/boundaries.md).
+- 가이드:
+  [프로그래밍 방식 사용](../guides/programmatic-usage.md),
+  [프런트엔드 레이아웃](../guides/frontend-layout.md),
+  [세션](../guides/sessions.md).
+- 참조: [CLI](cli.md), [Python](python.md),
+  [구성](configuration.md).

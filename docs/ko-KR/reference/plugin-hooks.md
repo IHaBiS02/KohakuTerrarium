@@ -1,38 +1,33 @@
 ---
-title: Plugin hooks
-summary: Every lifecycle hook plugins can register, when it fires, and what payload it receives.
+title: 플러그인 훅
+summary: 플러그인이 등록할 수 있는 모든 lifecycle hook, fire 시점, payload입니다.
 tags:
   - reference
   - plugin
   - hooks
 ---
 
-# Plugin hooks
+# 플러그인 훅
 
-Every lifecycle, LLM, tool, sub-agent, and callback hook exposed to
-plugins. Hooks are defined by the `Plugin` protocol in
-`kohakuterrarium.modules.plugin`; `BasePlugin` gives you default
-no-op implementations. Wired in `bootstrap/plugins.py`.
+플러그인에 노출되는 lifecycle, LLM, tool, sub-agent, callback hook 전체입니다.
+Hook은 `kohakuterrarium.modules.plugin`의 `Plugin` protocol로 정의되며,
+`BasePlugin`은 기본 no-op 구현을 제공합니다. Wiring은 `bootstrap/plugins.py`에서 합니다.
 
-For the mental model, read [concepts/modules/plugin](../concepts/modules/plugin.md).
-For task-oriented walkthroughs, see
-[guides/plugins](../guides/plugins.md) and
-[guides/custom-modules](../guides/custom-modules.md).
+사고 모델은 [concepts/modules/plugin](../concepts/modules/plugin.md)을 읽으세요.
+task-oriented walkthrough는 [guides/plugins](../guides/plugins.md)와
+[guides/custom-modules](../guides/custom-modules.md)를 보세요.
 
 ## Return-value semantics
 
-- **Transform hooks** (`pre_*`, `post_*`): return `None` to keep the
-  value unchanged, or return a new value to replace the input going
-  into the next plugin / the framework.
-- **Callback hooks** (`on_*`): return value is ignored; they are
-  fire-and-forget.
+- **Transform hooks** (`pre_*`, `post_*`): `None`을 반환하면 값을 그대로 유지하고,
+  새 값을 반환하면 다음 plugin / framework로 들어가는 input을 교체합니다.
+- **Callback hooks** (`on_*`): return value는 무시됩니다. fire-and-forget입니다.
 
 ## Blocking
 
-Any `pre_*` hook may raise `PluginBlockError` to short-circuit the
-operation. The framework surfaces the error, the request does not
-proceed, and the matching `post_*` hook is **not** fired. Callback
-hooks cannot block.
+모든 `pre_*` hook은 `PluginBlockError`를 raise해 operation을 short-circuit할 수 있습니다.
+framework는 error를 표면화하고 request는 진행되지 않으며, matching `post_*` hook은
+**fire되지 않습니다**. Callback hook은 block할 수 없습니다.
 
 ---
 
@@ -40,16 +35,16 @@ hooks cannot block.
 
 | Hook | Signature | Fired when | Return |
 |---|---|---|---|
-| `on_load` | `async on_load(ctx: PluginContext) -> None` | Plugin is loaded into an agent. | ignored |
-| `on_unload` | `async on_unload() -> None` | Plugin is unloaded or agent stops. | ignored |
-| `should_apply` | `def should_apply(ctx: PluginContext) -> bool` | Evaluated before each hook call. | `False` skips this plugin for that context. |
-| `contribute_commands` | `def contribute_commands() -> dict[str, BaseCommand]` | After load, during controller wiring. | Mapping of controller command names. |
-| `contribute_termination_check` | `def contribute_termination_check() -> Callable[[TerminationContext], TerminationDecision \| None] \| None` | During termination wiring. | Checker function or `None`. |
+| `on_load` | `async on_load(ctx: PluginContext) -> None` | Plugin이 agent에 load됨. | ignored |
+| `on_unload` | `async on_unload() -> None` | Plugin이 unload되거나 agent가 stop됨. | ignored |
+| `should_apply` | `def should_apply(ctx: PluginContext) -> bool` | 각 hook call 전에 평가됨. | `False`면 해당 context에서 plugin skip. |
+| `contribute_commands` | `def contribute_commands() -> dict[str, BaseCommand]` | load 이후 controller wiring 중. | controller command name mapping. |
+| `contribute_termination_check` | `def contribute_termination_check() -> Callable[[TerminationContext], TerminationDecision \| None] \| None` | termination wiring 중. | checker function 또는 `None`. |
 
-`PluginContext` gives the plugin access to the host agent, session store,
-scratchpad, registry, controller, subagent manager, and helper methods like
-`switch_model(...)`, `inject_event(...)`, and `inject_message_before_llm(...)`.
-Plugins can also declare a static filter with `applies_to = {agent_names, model_patterns}`.
+`PluginContext`는 plugin이 host agent, session store, scratchpad, registry,
+controller, subagent manager와 `switch_model(...)`, `inject_event(...)`,
+`inject_message_before_llm(...)` 같은 helper에 접근하게 합니다. plugin은
+`applies_to = {agent_names, model_patterns}`로 static filter도 선언할 수 있습니다.
 
 ---
 
@@ -57,10 +52,11 @@ Plugins can also declare a static filter with `applies_to = {agent_names, model_
 
 | Hook | Signature | Fired when | Return semantics |
 |---|---|---|---|
-| `pre_llm_call` | `async pre_llm_call(messages: list[dict], **kwargs) -> list[dict] \| None` | Before every LLM request (controller, sub-agent, compact). | `None` keeps the list; a new list replaces it. May raise `PluginBlockError`. |
-| `post_llm_call` | `async post_llm_call(messages: list[dict], response: str, usage: dict, **kwargs) -> str \| None` | After the final assistant message is assembled. | `None` keeps the text; a returned string rewrites it for the next plugin / final output. |
+| `pre_llm_call` | `async pre_llm_call(messages: list[dict], **kwargs) -> list[dict] \| None` | 모든 LLM request 전(controller, sub-agent, compact). | `None`은 list 유지; 새 list는 교체. `PluginBlockError` 가능. |
+| `post_llm_call` | `async post_llm_call(messages: list[dict], response: str, usage: dict, **kwargs) -> str \| None` | final assistant message가 조립된 뒤. | `None`은 text 유지; string 반환은 다음 plugin / final output을 rewrite. |
 
-When a `post_llm_call` rewrite changes the final assistant text, the runtime emits an `assistant_message_edited` activity marker so UIs can audit that rewrite.
+`post_llm_call` rewrite가 final assistant text를 바꾸면 runtime은 UI가 audit할 수 있도록
+`assistant_message_edited` activity marker를 emit합니다.
 
 ---
 
@@ -68,9 +64,9 @@ When a `post_llm_call` rewrite changes the final assistant text, the runtime emi
 
 | Hook | Signature | Fired when | Return semantics |
 |---|---|---|---|
-| `pre_tool_dispatch` | `async pre_tool_dispatch(call: ToolCallEvent, context: PluginContext) -> ToolCallEvent \| None` | After parsing, before executor submission. | `None` keeps the call; a returned event rewrites tool name/args. May raise `PluginBlockError`. |
-| `pre_tool_execute` | `async pre_tool_execute(args: dict, **kwargs) -> dict \| None` | Just before tool execution. | `None` keeps `args`; a new dict replaces them. May raise `PluginBlockError`. `kwargs` include `tool_name`, `job_id`. |
-| `post_tool_execute` | `async post_tool_execute(result: ToolResult, **kwargs) -> ToolResult \| None` | After a tool completes (including error results). | `None` keeps the result; a new `ToolResult` replaces it. `kwargs` include `tool_name`, `job_id`, `args`. |
+| `pre_tool_dispatch` | `async pre_tool_dispatch(call: ToolCallEvent, context: PluginContext) -> ToolCallEvent \| None` | parsing 이후 executor submission 전. | `None`은 call 유지; event 반환은 tool name/args rewrite. `PluginBlockError` 가능. |
+| `pre_tool_execute` | `async pre_tool_execute(args: dict, **kwargs) -> dict \| None` | tool execution 직전. | `None`은 `args` 유지; 새 dict는 교체. `PluginBlockError` 가능. `kwargs`에는 `tool_name`, `job_id`. |
+| `post_tool_execute` | `async post_tool_execute(result: ToolResult, **kwargs) -> ToolResult \| None` | tool 완료 이후(error result 포함). | `None`은 result 유지; 새 `ToolResult`는 교체. `kwargs`에는 `tool_name`, `job_id`, `args`. |
 
 ---
 
@@ -78,34 +74,33 @@ When a `post_llm_call` rewrite changes the final assistant text, the runtime emi
 
 | Hook | Signature | Fired when | Return semantics |
 |---|---|---|---|
-| `pre_subagent_run` | `async pre_subagent_run(task: str, **kwargs) -> str \| None` | Before a sub-agent is spawned and started. | `None` keeps the task; a returned string replaces it. May raise `PluginBlockError`. `kwargs` include `name`, `job_id`, `is_background`. |
-| `post_subagent_run` | `async post_subagent_run(result: Any, **kwargs) -> Any \| None` | After a sub-agent completes (its output is about to be delivered as a `subagent_output` event). | `None` keeps the result; a returned value replaces it. `kwargs` include `name`, `job_id`. |
+| `pre_subagent_run` | `async pre_subagent_run(task: str, **kwargs) -> str \| None` | sub-agent가 spawn/start되기 전. | `None`은 task 유지; string 반환은 교체. `PluginBlockError` 가능. `kwargs`에는 `name`, `job_id`, `is_background`. |
+| `post_subagent_run` | `async post_subagent_run(result: Any, **kwargs) -> Any \| None` | sub-agent 완료 뒤(`subagent_output` event로 전달되기 직전). | `None`은 result 유지; 반환값은 교체. `kwargs`에는 `name`, `job_id`. |
 
 ---
 
 ## Callback hooks
 
-All callbacks are fire-and-forget. Their return value is ignored.
+모든 callback은 fire-and-forget입니다. return value는 무시됩니다.
 
 | Hook | Signature | Fired when |
 |---|---|---|
-| `on_agent_start` | `async on_agent_start() -> None` | `agent.start()` completed. |
-| `on_agent_stop` | `async on_agent_stop() -> None` | `agent.stop()` begins. |
-| `on_event` | `async on_event(event: TriggerEvent) -> None` | Any event is injected into the controller. |
-| `on_interrupt` | `async on_interrupt() -> None` | The user interrupts the agent. |
-| `on_task_promoted` | `async on_task_promoted(job_id: str, tool_name: str) -> None` | A direct task is promoted to background. |
-| `on_compact_start` | `async on_compact_start(context_length: int) -> bool \| None` | Before compaction. Return `False` to veto this compaction cycle. |
-| `on_compact_end` | `async on_compact_end(summary: str, messages_removed: int) -> None` | After compaction finishes. |
+| `on_agent_start` | `async on_agent_start() -> None` | `agent.start()` 완료. |
+| `on_agent_stop` | `async on_agent_stop() -> None` | `agent.stop()` 시작. |
+| `on_event` | `async on_event(event: TriggerEvent) -> None` | 어떤 event든 controller에 inject됨. |
+| `on_interrupt` | `async on_interrupt() -> None` | 사용자가 agent를 interrupt함. |
+| `on_task_promoted` | `async on_task_promoted(job_id: str, tool_name: str) -> None` | direct task가 background로 promote됨. |
+| `on_compact_start` | `async on_compact_start(context_length: int) -> bool \| None` | compaction 전. `False` 반환 시 이번 cycle veto. |
+| `on_compact_end` | `async on_compact_end(summary: str, messages_removed: int) -> None` | compaction 완료 후. |
 
 ---
 
 ## Prompt plugins (separate category)
 
-Prompt plugins run during system prompt assembly in
-`prompt/aggregator.py`. They are loaded independently from lifecycle
-plugins.
+Prompt plugin은 `prompt/aggregator.py`의 system prompt assembly 중 실행됩니다.
+lifecycle plugin과 독립적으로 load됩니다.
 
-`BasePlugin` (in `kohakuterrarium.prompt.plugins`) has:
+`kohakuterrarium.prompt.plugins`의 `BasePlugin`:
 
 ```python
 priority: int       # lower = earlier
@@ -113,17 +108,14 @@ name: str
 async def get_content(self, context: PromptContext) -> str | None
 ```
 
-- `get_content(context) -> str | None` — Return the text block to
-  insert, or `None` to contribute nothing.
-- `priority` — ordering key. Built-ins sit at 50/45/40/30.
+- `get_content(context) -> str | None` — 삽입할 text block을 반환하거나, 기여하지 않으려면 `None`.
+- `priority` — ordering key. 내장은 50/45/40/30에 위치합니다.
 
-Built-in prompt plugins are listed in
-[builtins.md — Prompt plugins](builtins.md#prompt-plugins).
+내장 prompt plugin은 [builtins.md — Prompt plugins](builtins.md#prompt-plugins)에 있습니다.
 
-Register custom prompt plugins via the `plugins` field of a creature
-config (same as lifecycle plugins); the framework dispatches based on
-whether a plugin class subclasses the lifecycle `Plugin` protocol or
-the prompt `BasePlugin`.
+custom prompt plugin은 creature config의 `plugins` field로 등록합니다(lifecycle plugin과 동일).
+framework는 plugin class가 lifecycle `Plugin` protocol을 subclass하는지 prompt `BasePlugin`을
+subclass하는지에 따라 dispatch합니다.
 
 ---
 
@@ -141,7 +133,7 @@ class GuardPlugin(BasePlugin):
         return None  # keep args unchanged
 ```
 
-Register in a creature config:
+Creature config에 등록:
 
 ```yaml
 plugins:
@@ -151,9 +143,8 @@ plugins:
     class: GuardPlugin
 ```
 
-Enable/disable at runtime via `/plugin toggle guard` (see
-[builtins.md — User commands](builtins.md#user-commands)) or the HTTP
-plugin toggle endpoint.
+runtime에서는 `/plugin toggle guard`([builtins.md — User commands](builtins.md#user-commands))나
+HTTP plugin toggle endpoint로 enable/disable합니다.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: Python API
-summary: The kohakuterrarium package surface — Studio, Terrarium engine, Creature, Agent, compose, and testing helpers.
+summary: kohakuterrarium 패키지 표면 — Studio, Terrarium 엔진, Creature, Agent, compose, 테스트 헬퍼입니다.
 tags:
   - reference
   - python
@@ -9,37 +9,36 @@ tags:
 
 # Python API
 
-Every public class, function, and protocol in the `kohakuterrarium`
-Python package. Entries are grouped by module package. Signatures use
-modern type hints.
+`kohakuterrarium` Python 패키지의 모든 공개 클래스, 함수, 프로토콜입니다.
+항목은 모듈 패키지별로 묶여 있습니다. 시그니처는 최신 타입 힌트를
+사용합니다.
 
-For the architecture, read [concepts/README](../concepts/README.md).
-For task walkthroughs, see
-[guides/programmatic-usage](../guides/programmatic-usage.md) and
-[guides/custom-modules](../guides/custom-modules.md).
+아키텍처는 [개념/README](../concepts/README.md)를 읽어 보세요.
+작업별 설명은
+[가이드/프로그래밍 방식 사용](../guides/programmatic-usage.md)과
+[가이드/사용자 정의 모듈](../guides/custom-modules.md)을 참고하세요.
 
-## Import surfaces
+## 가져오기 표면
 
-| When you want | Use |
+| 원하는 작업 | 사용 대상 |
 |---|---|
-| The management facade (catalog, identity, sessions, persistence, attach, editors) | `kohakuterrarium.Studio` |
-| The runtime engine (solo or multi-creature) | `kohakuterrarium.Terrarium` |
-| A running creature handle | `kohakuterrarium.Creature` |
-| Engine events | `kohakuterrarium.{EngineEvent, EventKind, EventFilter}` |
-| Topology results | `kohakuterrarium.{ConnectionResult, DisconnectionResult}` |
-| Direct agent control | `kohakuterrarium.core.agent.Agent` |
-| Config loading | `kohakuterrarium.core.config.load_agent_config` / `kohakuterrarium.terrarium.config.load_terrarium_config` |
-| Persistence / search | `kohakuterrarium.session.store.SessionStore`, `kohakuterrarium.session.memory.SessionMemory` |
-| Extension author | `kohakuterrarium.modules.{tool,input,output,trigger,subagent}.base` |
-| Pipeline composition | `kohakuterrarium.compose` |
-| Tests | `kohakuterrarium.testing` |
+| 관리 파사드(카탈로그, ID, 세션, 영속성, attach, 편집기) | `kohakuterrarium.Studio` |
+| 런타임 엔진(단일 또는 다중 크리처) | `kohakuterrarium.Terrarium` |
+| 실행 중인 크리처 핸들 | `kohakuterrarium.Creature` |
+| 엔진 이벤트 | `kohakuterrarium.{EngineEvent, EventKind, EventFilter}` |
+| 토폴로지 결과 | `kohakuterrarium.{ConnectionResult, DisconnectionResult}` |
+| 에이전트 직접 제어 | `kohakuterrarium.core.agent.Agent` |
+| 설정 로드 | `kohakuterrarium.core.config.load_agent_config` / `kohakuterrarium.terrarium.config.load_terrarium_config` |
+| 영속성 / 검색 | `kohakuterrarium.session.store.SessionStore`, `kohakuterrarium.session.memory.SessionMemory` |
+| 확장 작성 | `kohakuterrarium.modules.{tool,input,output,trigger,subagent}.base` |
+| 파이프라인 합성 | `kohakuterrarium.compose` |
+| 테스트 | `kohakuterrarium.testing` |
 
 ---
 
-## Top-level package re-exports
+## 최상위 패키지 재내보내기
 
-The new public surface is re-exported directly from
-`kohakuterrarium`:
+새 공개 표면은 `kohakuterrarium`에서 직접 재내보내집니다.
 
 ```python
 from kohakuterrarium import (
@@ -56,36 +55,36 @@ from kohakuterrarium import (
 
 ### `Studio`
 
-Module: `kohakuterrarium.studio.studio`. Programmatic facade for the
-studio tier. Wraps a `Terrarium` engine and exposes catalog, identity,
-active-session, persistence, editor, and attach namespaces.
+모듈: `kohakuterrarium.studio.studio`. studio 계층을 위한 프로그래밍 방식
+파사드입니다. `Terrarium` 엔진을 감싸며 카탈로그, ID, 활성 세션,
+영속성, 편집기, attach 네임스페이스를 노출합니다.
 
-Constructor and lifecycle:
+생성자와 수명 주기:
 
-- `Studio(engine: Terrarium | None = None)` — create a facade over an
-  existing engine, or create an empty engine if omitted.
-- `async with Studio() as studio: ...` — enters/exits the underlying
-  engine context.
-- `await studio.shutdown()` — stop every running creature through the
-  engine.
-- `studio.engine: Terrarium` — drop down to raw runtime operations.
+- `Studio(engine: Terrarium | None = None)` — 기존 엔진 위에 파사드를
+  만들거나, 생략하면 빈 엔진을 만듭니다.
+- `async with Studio() as studio: ...` — 내부 엔진 컨텍스트에 진입하고
+  종료합니다.
+- `await studio.shutdown()` — 엔진을 통해 실행 중인 모든 크리처를
+  중지합니다.
+- `studio.engine: Terrarium` — 원시 런타임 작업으로 내려갑니다.
 
-Classmethod constructors:
+클래스 메서드 생성자:
 
 - `async Studio.with_creature(config, *, pwd=None, llm_override=None) -> Studio`
 - `async Studio.from_recipe(recipe, *, pwd=None) -> Studio`
 - `async Studio.resume(store_or_path, *, pwd=None, llm_override=None) -> Studio`
 
-Namespaces:
+네임스페이스:
 
-- `studio.sessions` — active engine-backed sessions:
+- `studio.sessions` — 엔진 기반 활성 세션:
   `start_creature`, `start_terrarium`, `list`, `get`, `stop`,
   `find_creature`, `add_creature`, `remove_creature`, `add_channel`,
   `connect`, `disconnect`, `wire_output`, `unwire_output`,
   `search_memory`.
 - `studio.sessions.chat` — `chat`, `regenerate`, `edit_message`,
-  `rewind`, `history`, `branches`. `chat(...)` is awaited to produce
-  an async iterator of text chunks.
+  `rewind`, `history`, `branches`. `chat(...)`은 await하여 텍스트 청크의
+  비동기 이터레이터를 생성합니다.
 - `studio.sessions.ctl` — `interrupt`, `list_jobs`, `cancel_job`,
   `promote_job`.
 - `studio.sessions.state` — `scratchpad`, `patch_scratchpad`,
@@ -95,126 +94,127 @@ Namespaces:
 - `studio.sessions.model` — `switch`, `native_tool_options`.
 - `studio.sessions.command` — `execute`.
 - `studio.catalog` — `packages`, `creatures`, `modules`, `builtins`,
-  `introspect` namespaces.
+  `introspect` 네임스페이스.
 - `studio.identity` — `llm`, `keys`, `codex`, `mcp`, `ui_prefs`,
-  `settings` namespaces.
+  `settings` 네임스페이스.
 - `studio.persistence` — `list`, `resume`, `fork`, `delete`,
-  `history_index`, `history`, `resolve_path`, plus `viewer` payload
-  builders (`tree`, `summary`, `turns`, `events`, `diff`, `export`).
-- `studio.editors` — `creatures` and `modules` CRUD/scaffold helpers.
+  `history_index`, `history`, `resolve_path`, 그리고 `viewer` 페이로드
+  빌더(`tree`, `summary`, `turns`, `events`, `diff`, `export`).
+- `studio.editors` — `creatures`와 `modules` CRUD/scaffold 헬퍼.
 - `studio.attach` — `policies_for_creature`, `policies_for_session`.
 
-See [guides/studio](../guides/studio.md) for task-oriented examples and
-[concepts/studio](../concepts/studio.md) for the layer model.
+작업 중심 예시는 [가이드/studio](../guides/studio.md)를, 계층 모델은
+[개념/studio](../concepts/studio.md)를 참고하세요.
 
 ### `Terrarium`
 
-Module: `kohakuterrarium.terrarium.engine`. The runtime engine — one
-per process. Hosts every running creature and owns graph-level state.
+모듈: `kohakuterrarium.terrarium.engine`. 런타임 엔진이며 프로세스마다
+하나를 둡니다. 실행 중인 모든 크리처를 호스팅하고 그래프 수준 상태를
+소유합니다.
 
-Classmethod factories:
+클래스 메서드 팩터리:
 
 - `async Terrarium.with_creature(config, *, pwd=None) -> tuple[Terrarium, Creature]`
-  — engine + one creature.
+  — 엔진 + 크리처 하나입니다.
 - `async Terrarium.from_recipe(recipe, *, pwd=None) -> Terrarium` —
-  engine with a recipe applied. ``recipe`` is a `TerrariumConfig` or
-  YAML path.
+  레시피가 적용된 엔진입니다. ``recipe``는 `TerrariumConfig` 또는
+  YAML 경로입니다.
 - `async Terrarium.resume(store, *, pwd=None, llm_override=None) -> Terrarium`
-  — build a fresh engine and adopt a saved session.
+  — 새 엔진을 만들고 저장된 세션을 채택합니다.
 
-Constructor:
+생성자:
 
-- `Terrarium(*, pwd=None, session_dir=None)` — bare engine. Use
-  `add_creature` / `apply_recipe` to populate.
+- `Terrarium(*, pwd=None, session_dir=None)` — bare 엔진입니다.
+  채우려면 `add_creature` / `apply_recipe`를 사용하세요.
 
-Async context manager:
+비동기 컨텍스트 매니저:
 
-- `async with Terrarium() as engine: ...` — `__aexit__` calls
-  `shutdown()`.
+- `async with Terrarium() as engine: ...` — `__aexit__`가 `shutdown()`을
+  호출합니다.
 
-Creature CRUD:
+크리처 CRUD:
 
 - `async add_creature(config, *, graph=None, creature_id=None, llm_override=None, pwd=None, start=True) -> Creature`
 - `async remove_creature(creature) -> None`
 - `get_creature(creature_id) -> Creature`
 - `list_creatures() -> list[Creature]`
-- Pythonic accessors: `engine[id]`, `id in engine`, `for c in engine`,
+- Python식 접근자: `engine[id]`, `id in engine`, `for c in engine`,
   `len(engine)`.
 
-Channel CRUD:
+채널 CRUD:
 
 - `async add_channel(graph, name, description="") -> ChannelInfo`
-  — all graph channels are broadcast.
+  — 모든 그래프 채널은 broadcast입니다.
 - `async connect(sender, receiver, *, channel=None) -> ConnectionResult`
-  — cross-graph connect merges graphs (environment union, session
-  stores merge).
+  — 그래프 간 연결은 그래프를 병합합니다(환경 합집합, 세션 저장소
+  병합).
 - `async disconnect(sender, receiver, *, channel=None) -> DisconnectionResult`
-  — may split a graph (parent session copied to each side).
+  — 그래프를 분할할 수 있습니다(부모 세션이 각 측에 복사됨).
 
-Output wiring:
+출력 배선:
 
 - `async wire_output(creature, sink: OutputModule) -> str`
 - `async unwire_output(creature, sink_id: str) -> bool`
 
-Graphs:
+그래프:
 
 - `get_graph(graph_id) -> GraphTopology`
 - `list_graphs() -> list[GraphTopology]`
 
-Recipe:
+레시피:
 
 - `async apply_recipe(recipe, *, graph=None, pwd=None, creature_builder=None) -> GraphTopology`
 
-Lifecycle:
+수명 주기:
 
 - `async start(creature) / async stop(creature)`
 - `async stop_graph(graph) -> None`
-- `async shutdown() -> None` — idempotent.
+- `async shutdown() -> None` — 멱등입니다.
 
-Observability:
+관측:
 
 - `async subscribe(filter=None) -> AsyncIterator[EngineEvent]`
-- `status() -> dict` (roll-up) / `status(creature) -> dict`
+- `status() -> dict`(집계) / `status(creature) -> dict`
 
-Session:
+세션:
 
 - `async attach_session(graph, store: SessionStore) -> None`
 
-`Creature` and graph IDs may be passed as the object or as a string ID
-anywhere a `CreatureRef` / `GraphRef` is accepted.
+`Creature`와 그래프 ID는 `CreatureRef` / `GraphRef`가 허용되는 곳이라면
+객체 또는 문자열 ID로 전달할 수 있습니다.
 
 ### `Creature`
 
-Module: `kohakuterrarium.terrarium.creature_host`. A running creature
-handle. Returned by `add_creature` / `with_creature`; never
-constructed directly.
+모듈: `kohakuterrarium.terrarium.creature_host`. 실행 중인 크리처
+핸들입니다. `add_creature` / `with_creature`가 반환하며 직접 생성하지
+않습니다.
 
-Attributes:
+속성:
 
 - `creature_id: str`, `name: str`, `graph_id: str`
-- `agent: Agent` — the underlying LLM controller.
+- `agent: Agent` — 내부 LLM 컨트롤러입니다.
 - `listen_channels: list[str]`, `send_channels: list[str]`
 - `is_running: bool`
 
-Methods:
+메서드:
 
-- `async start() / async stop()` — idempotent.
+- `async start() / async stop()` — 멱등입니다.
 - `async inject_input(message, *, source="chat") -> None`
-- `async chat(message) -> AsyncIterator[str]` — push input, stream
-  the text response.
+- `async chat(message) -> AsyncIterator[str]` — 입력을 넣고 텍스트 응답을
+  스트리밍합니다.
 - `get_status() -> dict` — model, max_context, compact_threshold,
   provider, session_id, tools, subagents, pwd, graph_id, listen /
-  send channels.
+  send 채널입니다.
 - `get_log_entries(last_n=20) -> list[LogEntry]`
 - `get_log_text(last_n=10) -> str`
 
 ### `EngineEvent`, `EventKind`, `EventFilter`
 
-Module: `kohakuterrarium.terrarium.events`.
+모듈: `kohakuterrarium.terrarium.events`.
 
-Every observable thing the engine does surfaces as an `EngineEvent`.
+엔진이 수행하는 관측 가능한 모든 일은 `EngineEvent`로 표면화됩니다.
 
-**`EventKind`** (`str`-valued enum):
+**`EventKind`** (`str` 값 enum):
 
 - `TEXT`, `ACTIVITY`, `CHANNEL_MESSAGE`
 - `TOPOLOGY_CHANGED`, `SESSION_FORKED`
@@ -222,7 +222,7 @@ Every observable thing the engine does surfaces as an `EngineEvent`.
 - `PROCESSING_START`, `PROCESSING_END`
 - `ERROR`
 
-**`EngineEvent`** dataclass:
+**`EngineEvent`** 데이터클래스:
 
 - `kind: EventKind`
 - `creature_id: str | None`
@@ -231,7 +231,7 @@ Every observable thing the engine does surfaces as an `EngineEvent`.
 - `payload: dict`
 - `ts: float`
 
-**`EventFilter`** dataclass:
+**`EventFilter`** 데이터클래스:
 
 - `kinds: set[EventKind] | None`
 - `creature_ids: set[str] | None`
@@ -239,30 +239,30 @@ Every observable thing the engine does surfaces as an `EngineEvent`.
 - `channels: set[str] | None`
 - `matches(ev: EngineEvent) -> bool`
 
-Fields are AND-combined; `None` means "any". Pass `EventFilter()` (or
-omit) to receive everything.
+필드는 AND로 결합됩니다. `None`은 "any"를 의미합니다. 모든 것을
+받으려면 `EventFilter()`를 전달하거나 생략하세요.
 
 ### `ConnectionResult`, `DisconnectionResult`
 
-Module: `kohakuterrarium.terrarium.events`.
+모듈: `kohakuterrarium.terrarium.events`.
 
-**`ConnectionResult`** — returned by `Terrarium.connect`:
+**`ConnectionResult`** — `Terrarium.connect`가 반환합니다.
 
-- `channel: str` — channel name (created if needed).
-- `trigger_id: str` — the receiver's injected `ChannelTrigger` id.
-- `delta_kind: str` — `"nothing"` or `"merge"`.
+- `channel: str` — 채널 이름입니다(필요하면 생성됨).
+- `trigger_id: str` — 수신자에 주입된 `ChannelTrigger` ID입니다.
+- `delta_kind: str` — `"nothing"` 또는 `"merge"`입니다.
 
-**`DisconnectionResult`** — returned by `Terrarium.disconnect`:
+**`DisconnectionResult`** — `Terrarium.disconnect`가 반환합니다.
 
-- `channels: list[str]` — channels that were unwired.
-- `delta_kind: str` — `"nothing"` or `"split"`.
+- `channels: list[str]` — 배선 해제된 채널입니다.
+- `delta_kind: str` — `"nothing"` 또는 `"split"`입니다.
 
 ### `GraphTopology`, `ChannelInfo`
 
-Module: `kohakuterrarium.terrarium.topology`. Pure-data topology
-model — no live agent references.
+모듈: `kohakuterrarium.terrarium.topology`. 순수 데이터 토폴로지
+모델이며, 라이브 에이전트 참조는 없습니다.
 
-**`GraphTopology`** — one connected component:
+**`GraphTopology`** — 하나의 연결 구성 요소입니다.
 
 - `graph_id: str`
 - `creature_ids: set[str]`
@@ -272,15 +272,16 @@ model — no live agent references.
 - `has_creature(creature_id) -> bool`
 - `has_channel(name) -> bool`
 
-**`ChannelInfo`** — `name, description`. All graph channels are
-broadcast — there is no kind selection at the topology layer.
+**`ChannelInfo`** — `name, description`. 모든 그래프 채널은
+broadcast이며 토폴로지 계층에는 종류 선택이 없습니다.
 
-### Compose interop
+### Compose 상호 운용
 
-`Creature` exposes `chat()` and `inject_input()` as the engine-hosted runtime
-handle. The composition operators (`>>`, `&`, `|`, `*`) live on
-`kohakuterrarium.compose` runnables; use `compose.agent(...)` or
-`compose.factory(...)` when you want Python-side pipelines.
+`Creature`는 엔진이 호스팅하는 런타임 핸들로서 `chat()`과
+`inject_input()`을 노출합니다. 합성 연산자(`>>`, `&`, `|`, `*`)는
+`kohakuterrarium.compose` runnables에 있습니다. Python 측 파이프라인이
+필요할 때는 `compose.agent(...)` 또는 `compose.factory(...)`를
+사용하세요.
 
 ---
 
@@ -288,13 +289,13 @@ handle. The composition operators (`>>`, `&`, `|`, `*`) live on
 
 ### `Agent`
 
-Module: `kohakuterrarium.core.agent`.
+모듈: `kohakuterrarium.core.agent`.
 
-Main orchestrator: wires LLM, controller, executor, triggers, I/O, and
-plugins together. Subclasses `AgentInitMixin`, `AgentHandlersMixin`,
-and `AgentMessagesMixin`.
+주 오케스트레이터입니다. LLM, 컨트롤러, 실행기, 트리거, I/O,
+플러그인을 함께 배선합니다. `AgentInitMixin`, `AgentHandlersMixin`,
+`AgentMessagesMixin`을 상속합니다.
 
-Classmethod factory:
+클래스 메서드 팩터리:
 
 ```python
 Agent.from_path(
@@ -309,23 +310,24 @@ Agent.from_path(
 ) -> Agent
 ```
 
-Lifecycle:
+수명 주기:
 
-- `async start() -> None` — start I/O, output, triggers, LLM, plugins.
-- `async stop() -> None` — stop all modules cleanly.
-- `async run() -> None` — full event loop. Calls `start()` if not
-  already started.
-- `interrupt() -> None` — non-blocking; safe to call from any thread.
+- `async start() -> None` — I/O, 출력, 트리거, LLM, 플러그인을 시작합니다.
+- `async stop() -> None` — 모든 모듈을 깔끔하게 중지합니다.
+- `async run() -> None` — 전체 이벤트 루프입니다. 아직 시작되지 않았으면
+  `start()`를 호출합니다.
+- `interrupt() -> None` — 비차단 방식이며 어떤 스레드에서도 안전하게
+  호출할 수 있습니다.
 
-Input and events:
+입력과 이벤트:
 
 - `async inject_input(content: str | list[ContentPart], source: str = "programmatic") -> None`
 - `async inject_event(event: TriggerEvent) -> None`
 
-Runtime controls:
+런타임 제어:
 
-- `switch_model(profile_name: str) -> str` — returns the canonical `provider/name[@variations]` identifier.
-- `llm_identifier() -> str` — return the currently-bound canonical model identifier.
+- `switch_model(profile_name: str) -> str` — 정식 `provider/name[@variations]` 식별자를 반환합니다.
+- `llm_identifier() -> str` — 현재 바인딩된 정식 모델 식별자를 반환합니다.
 - `async add_trigger(trigger: BaseTrigger, trigger_id: str | None = None) -> str`
 - `async remove_trigger(trigger_id_or_trigger: str | BaseTrigger) -> bool`
 - `update_system_prompt(content: str, replace: bool = False) -> None`
@@ -333,16 +335,16 @@ Runtime controls:
 - `attach_session_store(store: Any) -> None`
 - `set_output_handler(handler: Any, replace_default: bool = False) -> None`
 - `get_state() -> dict[str, Any]` — name, running, tools, subagents,
-  message count, pending jobs.
+  메시지 수, 대기 중인 작업입니다.
 
-Properties:
+프로퍼티:
 
 - `is_running: bool`
 - `tools: list[str]`
 - `subagents: list[str]`
 - `conversation_history: list[dict]`
 
-Attributes:
+속성:
 
 - `config: AgentConfig`
 - `llm: LLMProvider`
@@ -359,12 +361,12 @@ Attributes:
 - `plugins: Any`
 - `skills: SkillRegistry | None`
 
-Notes:
+참고:
 
-- `environment` is provided by the `Terrarium` graph hosting the creature;
-  direct standalone `Agent` use may leave it as `None`.
-- An `Agent` instance is not reusable after `stop()`; build a new one to
-  resume from a `SessionStore`.
+- `environment`는 크리처를 호스팅하는 `Terrarium` 그래프가 제공합니다.
+  독립형 `Agent`를 직접 사용할 때는 `None`일 수 있습니다.
+- `Agent` 인스턴스는 `stop()` 이후 재사용할 수 없습니다.
+  `SessionStore`에서 재개하려면 새 인스턴스를 만드세요.
 
 ```python
 agent = Agent.from_path("creatures/my_agent", llm_override="claude-opus-4.7")
@@ -375,12 +377,12 @@ await agent.stop()
 
 ### `AgentConfig`
 
-Module: `kohakuterrarium.core.config_types`. Dataclass.
+모듈: `kohakuterrarium.core.config_types`. 데이터클래스입니다.
 
-Every creature configuration field. See
-[configuration.md](configuration.md) for the YAML form.
+모든 크리처 설정 필드입니다. YAML 형식은
+[configuration.md](configuration.md)를 참고하세요.
 
-Fields:
+필드:
 
 - `name: str`
 - `version: str = "1.0"`
@@ -429,25 +431,25 @@ Fields:
 - `skill_index_budget_bytes: int = 4096`
 - `framework_hint_overrides: dict[str, str]`
 
-Methods:
+메서드:
 
-- `get_api_key() -> str | None` — read the configured env var.
+- `get_api_key() -> str | None` — 설정된 env var를 읽습니다.
 
 ### `InputConfig`, `OutputConfig`, `OutputConfigItem`, `TriggerConfig`, `ToolConfigItem`, `SubAgentConfigItem`
 
-Module: `kohakuterrarium.core.config_types`. Dataclasses.
+모듈: `kohakuterrarium.core.config_types`. 데이터클래스입니다.
 
 **`InputConfig`**
 
-- `type: str = "cli"` — input module type (`cli`, `cli_nonblocking`, `tui`, `none`, `custom`, `package`).
+- `type: str = "cli"` — 입력 모듈 유형(`cli`, `cli_nonblocking`, `tui`, `none`, `custom`, `package`)입니다.
 - `module: str | None = None`
-- `class_name: str | None = None` — populated from the YAML key `class`.
+- `class_name: str | None = None` — YAML 키 `class`에서 채워집니다.
 - `prompt: str = "> "`
 - `options: dict[str, Any]`
 
 **`TriggerConfig`**
 
-- `type: str` — built-ins are `timer`, `context`, `channel`; custom/package triggers use `module` + YAML `class`.
+- `type: str` — 내장 항목은 `timer`, `context`, `channel`입니다. 사용자 정의/패키지 트리거는 `module` + YAML `class`를 사용합니다.
 - `module, class_name: str | None`
 - `prompt: str | None = None`
 - `options: dict[str, Any]`
@@ -456,9 +458,9 @@ Module: `kohakuterrarium.core.config_types`. Dataclasses.
 **`ToolConfigItem`**
 
 - `name: str`
-- `type: str = "builtin"` — `builtin`, `trigger`, `custom`, or `package`.
+- `type: str = "builtin"` — `builtin`, `trigger`, `custom`, `package`입니다.
 - `module, class_name: str | None`
-- `doc: str | None = None` — override skill doc path.
+- `doc: str | None = None` — 스킬 문서 경로를 재정의합니다.
 - `options: dict[str, Any]`
 
 **`OutputConfigItem`**
@@ -469,7 +471,7 @@ Module: `kohakuterrarium.core.config_types`. Dataclasses.
 
 **`OutputConfig`**
 
-Inherits `OutputConfigItem` plus:
+`OutputConfigItem`을 상속하며 다음을 추가합니다.
 
 - `controller_direct: bool = True`
 - `named_outputs: dict[str, OutputConfigItem]`
@@ -478,36 +480,36 @@ Inherits `OutputConfigItem` plus:
 
 - `name: str`
 - `type: str = "builtin"`
-- `module, class_name, config_name, description: str | None` — `class_name` / `config_name` are populated from YAML `class` / `config`.
+- `module, class_name, config_name, description: str | None` — `class_name` / `config_name`은 YAML `class` / `config`에서 채워집니다.
 - `tools: list[str]`
 - `can_modify: bool = False`
 - `interactive: bool = False`
 - `options: dict[str, Any]`
 
-A `subagents:` YAML entry may be a bare string (`"explore"` → builtin
-`SubAgentConfigItem(name="explore")`) or a dict. Dict entries with
-`type: custom` and no `module`/`config` are inline `SubAgentConfig` data; extra
-fields are forwarded through `options` and parsed by `SubAgentConfig.from_dict`.
+`subagents:` YAML 항목은 bare 문자열(`"explore"` → builtin
+`SubAgentConfigItem(name="explore")`) 또는 dict일 수 있습니다. `type:
+custom`이고 `module`/`config`가 없는 dict 항목은 인라인 `SubAgentConfig`
+데이터입니다. 추가 필드는 `options`를 통해 전달되고
+`SubAgentConfig.from_dict`가 파싱합니다.
 
 ### `load_agent_config`
 
-Module: `kohakuterrarium.core.config`.
+모듈: `kohakuterrarium.core.config`.
 
 ```python
 load_agent_config(config_path: str) -> AgentConfig
 ```
 
-Resolves YAML/JSON/TOML (`config.yaml` → `.yml` → `.json` → `.toml`),
-applies `base_config` inheritance, env-var interpolation, and path
-resolution.
+YAML/JSON/TOML(`config.yaml` → `.yml` → `.json` → `.toml`)을 해석하고,
+`base_config` 상속, env-var 보간, 경로 해석을 적용합니다.
 
 ### `Conversation`, `ConversationConfig`, `ConversationMetadata`
 
-Module: `kohakuterrarium.core.conversation`.
+모듈: `kohakuterrarium.core.conversation`.
 
-Conversation manages message history and OpenAI-format serialisation.
+Conversation은 메시지 기록과 OpenAI 형식 직렬화를 관리합니다.
 
-Methods:
+메서드:
 
 - `append(role, content, **kwargs) -> Message`
 - `append_message(message: Message) -> None`
@@ -537,40 +539,40 @@ Methods:
 
 ### `TriggerEvent`, `EventType`
 
-Module: `kohakuterrarium.core.events`.
+모듈: `kohakuterrarium.core.events`.
 
-Universal event carried between inputs, triggers, tools, sub-agents.
+입력, 트리거, 도구, 하위 에이전트 사이에 전달되는 범용 이벤트입니다.
 
-Fields:
+필드:
 
 - `type: str`
-- `content: EventContent = ""` (`str` or `list[ContentPart]`)
+- `content: EventContent = ""` (`str` 또는 `list[ContentPart]`)
 - `context: dict[str, Any]`
 - `timestamp: datetime`
 - `job_id: str | None = None`
 - `prompt_override: str | None = None`
 - `stackable: bool = True`
 
-Methods:
+메서드:
 
 - `get_text_content() -> str`
 - `is_multimodal() -> bool`
-- `with_context(**kwargs) -> TriggerEvent` — non-mutating.
+- `with_context(**kwargs) -> TriggerEvent` — 변경하지 않고 새 값을 반환합니다.
 
-`EventType` constants: `USER_INPUT`, `IDLE`, `TIMER`,
+`EventType` 상수: `USER_INPUT`, `IDLE`, `TIMER`,
 `CONTEXT_UPDATE`, `TOOL_COMPLETE`, `SUBAGENT_OUTPUT`,
 `CHANNEL_MESSAGE`, `MONITOR`, `ERROR`, `STARTUP`, `SHUTDOWN`.
 
-Factories:
+팩터리:
 
 - `create_user_input_event(content, source="cli", **extra_context) -> TriggerEvent`
 - `create_tool_complete_event(job_id, content, exit_code=None, error=None, **extra_context) -> TriggerEvent`
 - `create_error_event(error_type, message, job_id=None, **extra_context) -> TriggerEvent`
   (`stackable=False`).
 
-### Channels
+### 채널
 
-Module: `kohakuterrarium.core.channel`.
+모듈: `kohakuterrarium.core.channel`.
 
 **`ChannelMessage`**
 
@@ -582,16 +584,16 @@ Module: `kohakuterrarium.core.channel`.
 - `reply_to: str | None = None`
 - `channel: str | None = None`
 
-**`BaseChannel`** (abstract)
+**`BaseChannel`** (추상)
 
 - `async send(message: ChannelMessage) -> None`
 - `on_send(callback) -> None`
 - `remove_on_send(callback) -> None`
-- `channel_type: str` — `"queue"` or `"broadcast"`.
+- `channel_type: str` — `"queue"` 또는 `"broadcast"`입니다.
 - `empty: bool`
 - `qsize: int`
 
-**`SubAgentChannel`** (point-to-point queue)
+**`SubAgentChannel`** (점대점 큐)
 
 - `async receive(timeout: float | None = None) -> ChannelMessage`
 - `try_receive() -> ChannelMessage | None`
@@ -615,15 +617,15 @@ Module: `kohakuterrarium.core.channel`.
 - `get(name) -> BaseChannel | None`
 - `list_channels() -> list[str]`
 - `remove(name) -> bool`
-- `get_channel_info() -> list[dict]` — for prompt injection.
+- `get_channel_info() -> list[dict]` — 프롬프트 주입용입니다.
 
 ### `Session`, `Scratchpad`, `Environment`
 
-Module: `kohakuterrarium.core.session`, `core.scratchpad`, `core.environment`.
+모듈: `kohakuterrarium.core.session`, `core.scratchpad`, `core.environment`.
 
 **`Session`**
 
-Dataclass of per-creature shared state.
+크리처별 공유 상태의 데이터클래스입니다.
 
 - `key: str`
 - `channels: ChannelRegistry`
@@ -631,7 +633,7 @@ Dataclass of per-creature shared state.
 - `tui: Any | None = None`
 - `extra: dict[str, Any]`
 
-Module-level functions:
+모듈 수준 함수:
 
 - `get_session(key=None) -> Session`
 - `set_session(session, key=None) -> None`
@@ -642,7 +644,7 @@ Module-level functions:
 
 **`Scratchpad`**
 
-Key-value string store.
+키-값 문자열 저장소입니다.
 
 - `set(key, value) -> None`
 - `get(key) -> str | None`
@@ -655,18 +657,18 @@ Key-value string store.
 
 **`Environment`**
 
-Shared execution context for a terrarium.
+테라리움의 공유 실행 컨텍스트입니다.
 
 - `env_id: str`
 - `shared_channels: ChannelRegistry`
-- `get_session(key) -> Session` — creature-private.
+- `get_session(key) -> Session` — 크리처 전용입니다.
 - `list_sessions() -> list[str]`
 - `register(key, value) -> None`
 - `get(key, default=None) -> Any`
 
-### Jobs
+### 작업
 
-Module: `kohakuterrarium.core.job`.
+모듈: `kohakuterrarium.core.job`.
 
 **`JobType`** enum: `TOOL`, `SUBAGENT`, `COMMAND`.
 
@@ -686,9 +688,9 @@ Module: `kohakuterrarium.core.job`.
 - `error: str | None = None`
 - `context: dict[str, Any]`
 
-Properties: `duration`, `is_complete`, `is_running`.
+프로퍼티: `duration`, `is_complete`, `is_running`.
 
-Methods: `to_context_string() -> str`.
+메서드: `to_context_string() -> str`.
 
 **`JobResult`**
 
@@ -697,7 +699,7 @@ Methods: `to_context_string() -> str`.
 - `exit_code: int | None = None`
 - `error: str | None = None`
 - `metadata: dict[str, Any]`
-- `success: bool` property.
+- `success: bool` 프로퍼티.
 - `get_lines(start=0, count=None) -> list[str]`
 - `truncated(max_chars=1000) -> str`
 
@@ -714,18 +716,18 @@ Methods: `to_context_string() -> str`.
 - `get_all_statuses() -> list[JobStatus]`
 - `format_context(include_completed=False) -> str`
 
-Utilities:
+유틸리티:
 
 - `generate_job_id(prefix="job") -> str`
 
-### Termination
+### 종료
 
-Module: `kohakuterrarium.core.termination`.
+모듈: `kohakuterrarium.core.termination`.
 
 **`TerminationConfig`**
 
 - `max_turns: int = 0`
-- `max_tokens: int = 0` (reserved)
+- `max_tokens: int = 0` (예약됨)
 - `max_duration: float = 0`
 - `idle_timeout: float = 0`
 - `keywords: list[str]`
@@ -740,7 +742,7 @@ Module: `kohakuterrarium.core.termination`.
 - `attach_scratchpad(scratchpad) -> None`
 - `should_terminate(last_output: str = "") -> bool`
 - `force_terminate(reason: str) -> None`
-- `reason, turn_count, elapsed, is_active` properties.
+- `reason, turn_count, elapsed, is_active` 프로퍼티.
 
 **`TerminationDecision`** — `should_stop: bool`, `reason: str = ""`.
 
@@ -750,26 +752,26 @@ Module: `kohakuterrarium.core.termination`.
 
 ## `kohakuterrarium.llm`
 
-### `LLMProvider` (protocol), `BaseLLMProvider`
+### `LLMProvider` (프로토콜), `BaseLLMProvider`
 
-Module: `kohakuterrarium.llm.base`.
+모듈: `kohakuterrarium.llm.base`.
 
-Async protocol:
+비동기 프로토콜:
 
 - `async chat(messages, *, stream=True, tools=None, **kwargs) -> AsyncIterator[str]`
 - `async chat_complete(messages, **kwargs) -> ChatResponse`
-- property `last_tool_calls: list[NativeToolCall]`
+- 프로퍼티 `last_tool_calls: list[NativeToolCall]`
 
-Subclass `BaseLLMProvider` to implement:
+구현하려면 `BaseLLMProvider`를 상속하세요.
 
 - `async _stream_chat(messages, *, tools=None, **kwargs)`
 - `async _complete_chat(messages, **kwargs) -> ChatResponse`
 
-Base attributes: `config: LLMConfig`, `last_usage: dict[str, int]`.
+기본 속성: `config: LLMConfig`, `last_usage: dict[str, int]`.
 
-### Message types
+### 메시지 타입
 
-Module: `kohakuterrarium.llm.base` / `kohakuterrarium.llm.message`.
+모듈: `kohakuterrarium.llm.base` / `kohakuterrarium.llm.message`.
 
 **`LLMConfig`**
 
@@ -815,36 +817,36 @@ Module: `kohakuterrarium.llm.base` / `kohakuterrarium.llm.message`.
 - `get_images() -> list[ImagePart]`
 - `is_multimodal() -> bool`
 
-Subclasses `SystemMessage`, `UserMessage`, `AssistantMessage`,
-`ToolMessage` enforce role.
+하위 클래스 `SystemMessage`, `UserMessage`, `AssistantMessage`,
+`ToolMessage`는 role을 강제합니다.
 
 **`TextPart`** — `text: str`, `type: "text"`.
 
 **`ImagePart`** — `url, detail ("auto"|"low"|"high"), source_type, source_name`;
 `get_description() -> str`.
 
-**`FilePart`** — file reference counterpart.
+**`FilePart`** — 파일 참조에 대응하는 타입입니다.
 
-Factories:
+팩터리:
 
 - `create_message(role, content, **kwargs) -> Message`
 - `make_multimodal_content(text, images=None, prepend_images=False) -> str | list[ContentPart]`
 - `normalize_content_parts(content) -> str | list[ContentPart] | None`
 
-Aliases: `Role`, `MessageContent`, `ContentPart`, `MessageList`.
+별칭: `Role`, `MessageContent`, `ContentPart`, `MessageList`.
 
-### Profiles
+### 프로필
 
-Module: `kohakuterrarium.llm.profiles`, `kohakuterrarium.llm.profile_types`.
+모듈: `kohakuterrarium.llm.profiles`, `kohakuterrarium.llm.profile_types`.
 
 **`LLMBackend`** — `name, backend_type, base_url, api_key_env, provider_name, provider_native_tools`.
 
 **`LLMPreset`** — `name, model, provider, max_context, max_output, temperature, reasoning_effort, service_tier, extra_body`.
 
-**`LLMProfile`** — resolved runtime merge of preset + backend:
+**`LLMProfile`** — preset + backend의 해석된 런타임 병합입니다.
 `name, model, provider, backend_type, max_context, max_output, base_url, api_key_env, temperature, reasoning_effort, service_tier, extra_body`.
 
-Module-level functions:
+모듈 수준 함수:
 
 - `load_backends() -> dict[str, LLMBackend]`
 - `load_presets() -> dict[str, LLMPreset]`
@@ -860,16 +862,16 @@ Module-level functions:
 - `resolve_controller_llm(controller_config, llm_override=None) -> LLMProfile | None`
 - `list_all() -> list[dict]`
 
-Built-in provider names: `codex`, `openai`, `openrouter`, `anthropic`,
+내장 provider 이름: `codex`, `openai`, `openrouter`, `anthropic`,
 `gemini`, `mimo`.
 
-### API keys
+### API 키
 
-Module: `kohakuterrarium.llm.api_keys`.
+모듈: `kohakuterrarium.llm.api_keys`.
 
 - `save_api_key(provider, key) -> None`
 - `get_api_key(provider_or_env) -> str`
-- `list_api_keys() -> dict[str, str]` (masked).
+- `list_api_keys() -> dict[str, str]` (마스킹됨).
 - `KT_DIR: Path`
 - `KEYS_PATH: Path`
 - `PROVIDER_KEY_MAP: dict[str, str]`
@@ -880,24 +882,24 @@ Module: `kohakuterrarium.llm.api_keys`.
 
 ### `SessionStore`
 
-Module: `kohakuterrarium.session.store`. SQLite-backed (KohakuVault).
+모듈: `kohakuterrarium.session.store`. SQLite 기반입니다(KohakuVault).
 
-Tables: `meta`, `state`, `events`, `channels`, `subagents`, `jobs`,
+테이블: `meta`, `state`, `events`, `channels`, `subagents`, `jobs`,
 `conversation`, `fts`.
 
-Events:
+이벤트:
 
 - `append_event(agent, event_type, data) -> str`
 - `get_events(agent) -> list[dict]`
 - `get_resumable_events(agent) -> list[dict]`
 - `get_all_events() -> list[tuple[str, dict]]`
 
-Conversation snapshots:
+대화 스냅샷:
 
 - `save_conversation(agent, messages) -> None`
 - `load_conversation(agent) -> list[dict] | None`
 
-State:
+상태:
 
 - `save_state(agent, *, scratchpad=None, turn_count=None, token_usage=None, triggers=None, compact_count=None) -> None`
 - `load_scratchpad(agent) -> dict[str, str]`
@@ -905,42 +907,42 @@ State:
 - `load_token_usage(agent) -> dict[str, int]`
 - `load_triggers(agent) -> list[dict]`
 
-Channels:
+채널:
 
 - `save_channel_message(channel, data) -> str`
 - `get_channel_messages(channel) -> list[dict]`
 
-Sub-agents:
+하위 에이전트:
 
 - `next_subagent_run(parent, name) -> int`
 - `save_subagent(parent, name, run, meta, conv_json=None) -> None`
 - `load_subagent_meta(parent, name, run) -> dict | None`
 - `load_subagent_conversation(parent, name, run) -> str | None`
 
-Jobs:
+작업:
 
 - `save_job(job_id, data) -> None`
 - `load_job(job_id) -> dict | None`
 
-Metadata:
+메타데이터:
 
 - `init_meta(session_id, config_type, config_path, pwd, agents, config_snapshot=None, terrarium_name=None, terrarium_channels=None, terrarium_creatures=None) -> None`
 - `update_status(status) -> None`
 - `touch() -> None`
 - `load_meta() -> dict[str, Any]`
 
-Misc:
+기타:
 
-- `search(query, k=10) -> list[dict]` — FTS5 BM25.
+- `search(query, k=10) -> list[dict]` — FTS5 BM25입니다.
 - `flush() -> None`
 - `close(update_status=True) -> None`
-- `path: str` property.
+- `path: str` 프로퍼티.
 
-### Session artifacts
+### 세션 아티팩트
 
-Module: `kohakuterrarium.session.artifacts`.
+모듈: `kohakuterrarium.session.artifacts`.
 
-Helpers for binary artifacts stored beside a session file:
+세션 파일 옆에 저장되는 바이너리 아티팩트를 위한 헬퍼입니다.
 
 - `artifacts_dir_for(session_path: Path) -> Path`
 - `resolve_artifact_relpath(filename: str) -> Path`
@@ -948,9 +950,9 @@ Helpers for binary artifacts stored beside a session file:
 
 ### `SessionMemory`
 
-Module: `kohakuterrarium.session.memory`.
+모듈: `kohakuterrarium.session.memory`.
 
-Indexed search (FTS + vector + hybrid).
+인덱싱된 검색입니다(FTS + 벡터 + 하이브리드).
 
 - `index_events(agent) -> None`
 - `async search(query, mode="hybrid", k=5) -> list[SearchResult]`
@@ -960,31 +962,31 @@ Indexed search (FTS + vector + hybrid).
 - `content: str`
 - `round_num, block_num: int`
 - `agent: str`
-- `block_type: str` — `"text"`, `"tool"`, `"trigger"`, `"user"`.
+- `block_type: str` — `"text"`, `"tool"`, `"trigger"`, `"user"`입니다.
 - `score: float`
 - `ts: float`
 - `tool_name, channel: str`
 
-### Embedding providers
+### 임베딩 provider
 
-Module: `kohakuterrarium.session.embedding`.
+모듈: `kohakuterrarium.session.embedding`.
 
-Provider types: `model2vec`, `sentence-transformer`, `api`. API
-providers include `GeminiEmbedder`. Aliases: `@tiny`, `@base`,
+Provider 유형: `model2vec`, `sentence-transformer`, `api`. API provider에는
+`GeminiEmbedder`가 포함됩니다. 별칭: `@tiny`, `@base`,
 `@retrieval`, `@best`, `@multilingual`, `@multilingual-best`,
 `@science`, `@nomic`, `@gemma`.
 
 ---
 
-## `kohakuterrarium.terrarium` recipe compatibility
+## `kohakuterrarium.terrarium` 레시피 호환성
 
-The config dataclasses and loader below describe terrarium recipe files
-consumed by `Terrarium.from_recipe(...)` / `apply_recipe(...)`.
+아래 설정 데이터클래스와 로더는 `Terrarium.from_recipe(...)` /
+`apply_recipe(...)`가 소비하는 테라리움 레시피 파일을 설명합니다.
 
 
 ### `TerrariumConfig`, `CreatureConfig`, `ChannelConfig`, `RootConfig`
 
-Module: `kohakuterrarium.terrarium.config`. Dataclasses.
+모듈: `kohakuterrarium.terrarium.config`. 데이터클래스입니다.
 
 **`TerrariumConfig`**
 
@@ -1014,7 +1016,7 @@ Module: `kohakuterrarium.terrarium.config`. Dataclasses.
 - `config_data: dict`
 - `base_dir: Path`
 
-Functions:
+함수:
 
 - `load_terrarium_config(config_path: str) -> TerrariumConfig`
 - `build_channel_topology_prompt(config, creature) -> str`
@@ -1023,22 +1025,22 @@ Functions:
 
 ## `kohakuterrarium.serving`
 
-Serving helpers launch or support the HTTP API and web / desktop frontends.
-User-facing session management should go through `Studio`; route handlers
-should delegate catalog, identity, session, persistence, attach, and editor
-policy to the corresponding Studio namespaces.
+Serving 헬퍼는 HTTP API와 웹 / 데스크톱 프런트엔드를 시작하거나
+지원합니다. 사용자 대상 세션 관리는 `Studio`를 통해 이루어져야 하며,
+라우트 핸들러는 카탈로그, ID, 세션, 영속성, attach, 편집기 정책을
+해당 Studio 네임스페이스에 위임해야 합니다.
 
 ---
 
-## Module protocols (extension API)
+## 모듈 프로토콜(확장 API)
 
 ### `Tool`
 
-Module: `kohakuterrarium.modules.tool.base`.
+모듈: `kohakuterrarium.modules.tool.base`.
 
-Protocol / `BaseTool` base class.
+프로토콜 / `BaseTool` 기본 클래스입니다.
 
-- `async execute(args: dict, context: ToolContext | None = None) -> ToolResult` — required.
+- `async execute(args: dict, context: ToolContext | None = None) -> ToolResult` — 필수입니다.
 - `needs_context: bool = False`
 - `is_provider_native: bool = False`
 - `provider_support: frozenset[str]`
@@ -1049,16 +1051,16 @@ Protocol / `BaseTool` base class.
 
 ### `InputModule`
 
-Module: `kohakuterrarium.modules.input.base`. `BaseInputModule`
-provides user-command dispatch.
+모듈: `kohakuterrarium.modules.input.base`. `BaseInputModule`은 사용자
+명령 디스패치를 제공합니다.
 
 - `async start() / async stop()`
 - `async get_input() -> TriggerEvent | None`
 
 ### `OutputModule`
 
-Module: `kohakuterrarium.modules.output.base`. `BaseOutputModule`
-base class.
+모듈: `kohakuterrarium.modules.output.base`. `BaseOutputModule` 기본
+클래스입니다.
 
 - `async start() / async stop()`
 - `async write(content: str) -> None`
@@ -1066,19 +1068,19 @@ base class.
 - `async flush() -> None`
 - `async on_processing_start() / async on_processing_end()`
 - `on_activity(activity_type: str, detail: str) -> None`
-- `async on_user_input(text: str) -> None` (optional)
-- `async on_resume(events: list[dict]) -> None` (optional)
+- `async on_user_input(text: str) -> None` (선택 사항)
+- `async on_resume(events: list[dict]) -> None` (선택 사항)
 
-Activity types: `tool_start`, `tool_done`, `tool_error`,
+활동 유형: `tool_start`, `tool_done`, `tool_error`,
 `subagent_start`, `subagent_done`, `subagent_error`.
 
 ### `BaseTrigger`
 
-Module: `kohakuterrarium.modules.trigger.base`.
+모듈: `kohakuterrarium.modules.trigger.base`.
 
-- `async wait_for_trigger() -> TriggerEvent | None` — required.
-- `async _on_start() / async _on_stop()` — optional.
-- `_on_context_update(context: dict) -> None` — optional.
+- `async wait_for_trigger() -> TriggerEvent | None` — 필수입니다.
+- `async _on_start() / async _on_stop()` — 선택 사항입니다.
+- `_on_context_update(context: dict) -> None` — 선택 사항입니다.
 - `resumable: bool = False`
 - `universal: bool = False`
 - `to_resume_dict() -> dict` / `from_resume_dict(data) -> BaseTrigger`
@@ -1086,68 +1088,67 @@ Module: `kohakuterrarium.modules.trigger.base`.
 
 ### `SubAgent`
 
-Module: `kohakuterrarium.modules.subagent.base`.
+모듈: `kohakuterrarium.modules.subagent.base`.
 
 - `async run(input_text: str) -> SubAgentResult`
 - `async cancel() -> None`
 - `get_status() -> SubAgentJob`
 - `get_pending_count() -> int`
 
-Attributes: `config: SubAgentConfig`, `llm`, `registry`, `executor`,
+속성: `config: SubAgentConfig`, `llm`, `registry`, `executor`,
 `conversation`.
 
-Support classes in `kohakuterrarium.modules.subagent`:
+`kohakuterrarium.modules.subagent`의 지원 클래스:
 `SubAgentResult`, `SubAgentJob`, `SubAgentManager`,
 `InteractiveSubAgent`, `InteractiveManagerMixin`, `SubAgentConfig`.
 
-### Plugin hooks
+### 플러그인 훅
 
-Module: `kohakuterrarium.modules.plugin`. See
-[plugin-hooks.md](plugin-hooks.md) for every hook, signature, and
-timing.
+모듈: `kohakuterrarium.modules.plugin`. 모든 훅, 시그니처, 타이밍은
+[plugin-hooks.md](plugin-hooks.md)를 참고하세요.
 
 ---
 
 ## `kohakuterrarium.compose`
 
-Pipeline algebra for composing agents and pure functions.
+에이전트와 순수 함수를 합성하기 위한 파이프라인 대수입니다.
 
 ### `BaseRunnable`
 
 - `async run(input) -> Any`
 - `async __call__(input) -> Any`
-- `__rshift__(other)` — `>>` sequence.
-- `__and__(other)` — `&` parallel.
-- `__or__(other)` — `|` fallback.
-- `__mul__(n)` — `*` retry.
+- `__rshift__(other)` — `>>` sequence입니다.
+- `__and__(other)` — `&` parallel입니다.
+- `__or__(other)` — `|` fallback입니다.
+- `__mul__(n)` — `*` retry입니다.
 - `iterate(initial_input) -> PipelineIterator`
-- `map(fn) -> BaseRunnable` — post-transform output.
-- `contramap(fn) -> BaseRunnable` — pre-transform input.
+- `map(fn) -> BaseRunnable` — 출력 후처리 변환입니다.
+- `contramap(fn) -> BaseRunnable` — 입력 전처리 변환입니다.
 - `fails_when(predicate) -> BaseRunnable`
 
-### Factories
+### 팩터리
 
-Module: `kohakuterrarium.compose.core`.
+모듈: `kohakuterrarium.compose.core`.
 
-- `Pure(fn)` / `pure(fn)` — wrap sync or async callable.
-- `Sequence(*stages)` — chain.
-- `Product(*stages)` — parallel (`asyncio.gather`).
+- `Pure(fn)` / `pure(fn)` — 동기 또는 비동기 callable을 감쌉니다.
+- `Sequence(*stages)` — 체인입니다.
+- `Product(*stages)` — 병렬입니다(`asyncio.gather`).
 - `Fallback(*stages)`
 - `Retry(stage, attempts)`
-- `Router(mapping)` — dict-based dispatch.
-- `Iterator(...)` — iteration over async source.
-- `effects.Effects()` — side-effect logging handle.
+- `Router(mapping)` — dict 기반 디스패치입니다.
+- `Iterator(...)` — 비동기 소스에 대한 반복입니다.
+- `effects.Effects()` — 부수 효과 로깅 핸들입니다.
 
-### Agent composition
+### 에이전트 합성
 
-Module: `kohakuterrarium.compose.agent`.
+모듈: `kohakuterrarium.compose.agent`.
 
-- `async agent(config_path: str) -> AgentRunnable` — persistent agent,
-  reused across calls (async context manager).
-- `factory(config: AgentConfig) -> AgentRunnable` — ephemeral factory;
-  a fresh agent per call.
+- `async agent(config_path: str) -> AgentRunnable` — 영속 에이전트이며
+  호출 사이에 재사용됩니다(비동기 컨텍스트 매니저).
+- `factory(config: AgentConfig) -> AgentRunnable` — 임시 팩터리이며
+  호출마다 새 에이전트를 만듭니다.
 
-Operator precedence: `* > | > & > >>`.
+연산자 우선순위: `* > | > & > >>`.
 
 ```python
 from kohakuterrarium.compose import agent, pure
@@ -1164,10 +1165,10 @@ async with await agent("@kt-biome/creatures/swe") as swe:
 
 ### `TestAgentBuilder`
 
-Module: `kohakuterrarium.testing.agent`. Fluent builder for
-deterministic agent tests.
+모듈: `kohakuterrarium.testing.agent`. 결정론적 에이전트 테스트를 위한
+fluent builder입니다.
 
-Builder methods (return `self`):
+빌더 메서드(`self` 반환):
 
 - `with_llm_script(script)`
 - `with_llm(llm: ScriptedLLM)`
@@ -1182,25 +1183,25 @@ Builder methods (return `self`):
 
 `TestAgentEnv`:
 
-- Properties: `llm: ScriptedLLM`, `output: OutputRecorder`, `session: Session`.
-- Methods: `async inject(content)`, `async chat(content) -> str`.
+- 프로퍼티: `llm: ScriptedLLM`, `output: OutputRecorder`, `session: Session`.
+- 메서드: `async inject(content)`, `async chat(content) -> str`.
 
 ### `ScriptedLLM`
 
-Module: `kohakuterrarium.testing.llm`.
+모듈: `kohakuterrarium.testing.llm`.
 
-Constructor: `ScriptedLLM(script: list[ScriptEntry] | list[str] | None = None)`.
+생성자: `ScriptedLLM(script: list[ScriptEntry] | list[str] | None = None)`.
 
 **`ScriptEntry`**: `response: str`, `match: str | None = None`,
 `delay_per_chunk: float = 0`, `chunk_size: int = 10`.
 
-Methods: `async chat`, `async chat_complete`.
+메서드: `async chat`, `async chat_complete`.
 
-Assertion surface: `call_count: int`, `call_log: list[list[dict]]`.
+어설션 표면: `call_count: int`, `call_log: list[list[dict]]`.
 
 ### `OutputRecorder`
 
-Module: `kohakuterrarium.testing.output`.
+모듈: `kohakuterrarium.testing.output`.
 
 - `all_text: str`
 - `chunks: list[str]`
@@ -1209,7 +1210,7 @@ Module: `kohakuterrarium.testing.output`.
 
 ### `EventRecorder`
 
-Module: `kohakuterrarium.testing.events`.
+모듈: `kohakuterrarium.testing.events`.
 
 - `record(event) -> None`
 - `get_all() -> list[TriggerEvent]`
@@ -1218,9 +1219,9 @@ Module: `kohakuterrarium.testing.events`.
 
 ---
 
-## Packages
+## 패키지
 
-Module: `kohakuterrarium.packages`.
+모듈: `kohakuterrarium.packages`.
 
 - `is_package_ref(path: str) -> bool`
 - `resolve_package_path(ref: str) -> Path`
@@ -1238,22 +1239,22 @@ Module: `kohakuterrarium.packages`.
 - `find_package_root_for_path(path) -> Path | None`
 - `get_package_framework_hints(pkg_root) -> dict[str, str]`
 
-Package root: `~/.kohakuterrarium/packages/`. Editable installs use
-`<name>.link` pointers instead of copies.
+패키지 루트: `~/.kohakuterrarium/packages/`. Editable 설치는 복사본 대신
+`<name>.link` 포인터를 사용합니다.
 
 ---
 
-## See also
+## 함께 보기
 
-- Concepts:
-  [composing an agent](../concepts/foundations/composing-an-agent.md),
+- 개념:
+  [에이전트 합성](../concepts/foundations/composing-an-agent.md),
   [modules/tool](../concepts/modules/tool.md),
   [modules/sub-agent](../concepts/modules/sub-agent.md),
   [impl-notes/session-persistence](../concepts/impl-notes/session-persistence.md).
-- Guides:
-  [programmatic usage](../guides/programmatic-usage.md),
-  [custom modules](../guides/custom-modules.md),
-  [plugins](../guides/plugins.md).
-- Reference: [cli](cli.md), [http](http.md),
+- 가이드:
+  [프로그래밍 방식 사용](../guides/programmatic-usage.md),
+  [사용자 정의 모듈](../guides/custom-modules.md),
+  [플러그인](../guides/plugins.md).
+- 참조: [cli](cli.md), [http](http.md),
   [configuration](configuration.md), [builtins](builtins.md),
   [plugin-hooks](plugin-hooks.md).
