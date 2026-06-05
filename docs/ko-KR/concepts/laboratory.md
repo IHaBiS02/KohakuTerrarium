@@ -1,29 +1,27 @@
 ---
-title: Laboratory layer
-summary: How KohakuTerrarium spans multiple machines — the WebSocket-based transport, custom packet system, and the transparency tricks that let Studio and Terrarium treat a remote node as if it were local.
+title: Laboratory 계층
+summary: KohakuTerrarium이 여러 머신을 가로지르는 방식 — WebSocket 기반 transport, custom packet system, Studio와 Terrarium이 remote node를 local처럼 다루게 하는 투명성 기법입니다.
 tags:
   - concepts
   - laboratory
   - multi-node
 ---
 
-# Laboratory layer
+# Laboratory 계층
 
-The **Laboratory** (in the codebase: `kohakuterrarium.laboratory`,
-informally "Lab") is the network layer that lets one KohakuTerrarium
-host coordinate creatures running on remote machines. It sits between
-the management tier (Studio) and the runtime engine (Terrarium), and
-its entire job is to make the rest of the framework *not notice* that
-the network is there.
+**Laboratory**(코드베이스에서는 `kohakuterrarium.laboratory`, 비공식적으로 "Lab")는
+하나의 KohakuTerrarium host가 remote machine에서 실행되는 크리처를 조정하게 하는
+network layer입니다. 관리 계층(Studio)과 runtime engine(Terrarium) 사이에 있으며,
+프레임워크의 나머지 부분이 network가 있다는 사실을 *눈치채지 못하게* 하는 것이
+전체 목적입니다.
 
-This document covers the design end-to-end. For day-to-day operator
-tasks (running `kt serve --mode lab-host`, adding workers, picking
-node-targeted credentials) see the [Laboratory guide](../guides/laboratory.md).
+이 문서는 설계를 end-to-end로 다룹니다. 일상적인 operator 작업(`kt serve --mode lab-host`
+실행, worker 추가, node-targeted credential 선택)은
+[Laboratory guide](../guides/laboratory.md)를 보세요.
 
-## Two hierarchies, one mental model
+## 두 hierarchy, 하나의 사고 모델
 
-KohakuTerrarium runs in two modes; the layering is identical except
-for the network hop.
+KohakuTerrarium은 두 mode로 실행됩니다. network hop이 있는지 말고는 layering이 같습니다.
 
 ### Standalone
 
@@ -41,8 +39,8 @@ user-facing UI (web / CLI / TUI / desktop)
     Creatures           ← the actual agents (LLM + tools + …)
 ```
 
-One process, no network, no Lab module imported. This is what
-`kt serve` boots by default.
+하나의 process, network 없음, Lab module import 없음. `kt serve`가 기본적으로
+boot하는 형태입니다.
 
 ### Multi-node (lab-host + lab-clients)
 
@@ -82,45 +80,37 @@ One process, no network, no Lab module imported. This is what
         └───────────────────────────────┘
 ```
 
-Studio still calls one `TerrariumService` Protocol. Behind the
-Protocol, `MultiNodeTerrariumService` fans out and routes per-creature
-operations to the right node. Studio never imports the Lab.
+Studio는 여전히 하나의 `TerrariumService` Protocol만 호출합니다. 그 뒤에서
+`MultiNodeTerrariumService`가 fan-out하고 per-creature operation을 올바른 node로
+route합니다. Studio는 Lab을 import하지 않습니다.
 
-The host process can also run agents in a "coordination engine" — a
-local Terrarium kept for cross-node channel routing and for hosting
-recipe-spawned creatures when no worker is targeted. Workers are
-identical processes (same `Terrarium` class, same adapters, same
-session store layout); their only configuration difference is that
-they connect outward instead of accepting connections.
+host process도 "coordination engine"에서 agent를 실행할 수 있습니다. 이는
+cross-node channel routing과 worker target이 없는 recipe-spawned creature hosting을
+위한 local Terrarium입니다. worker는 같은 `Terrarium` class, 같은 adapter, 같은
+session store layout을 가진 동일한 process입니다. 차이는 connection을 받는 대신
+바깥으로 연결한다는 설정뿐입니다.
 
-## Why WebSocket
+## 왜 WebSocket인가
 
-The Lab transport is plain WebSocket (`wss://` in production), not
-gRPC, raw TCP, or QUIC. Three reasons:
+Lab transport는 gRPC, raw TCP, QUIC이 아니라 plain WebSocket입니다(production에서는
+`wss://`). 이유는 셋입니다:
 
-1. **It traverses Cloudflare / nginx / corporate proxies** unchanged.
-   A single TCP/443 hop carries the entire protocol. No firewall
-   rules, no separate signalling channel.
-2. **The browser can speak it.** Studio's web UI and the worker
-   client use the same wire format and the same envelope codec — the
-   browser dashboard could itself appear as a Lab client in a future
-   release without re-implementing anything.
-3. **It's bidirectional and message-framed.** The L2 envelope sits
-   one-to-one inside a WebSocket binary frame; we never have to
-   reinvent message boundaries on top of a byte stream.
+1. **Cloudflare / nginx / corporate proxy를 그대로 통과합니다.** TCP/443 hop 하나가
+   전체 protocol을 운반합니다. 별도 firewall rule이나 signaling channel이 없습니다.
+2. **Browser가 말할 수 있습니다.** Studio web UI와 worker client가 같은 wire format과
+   envelope codec을 사용합니다. 향후 browser dashboard 자체가 Lab client가 될 수 있습니다.
+3. **Bidirectional이고 message-framed입니다.** L2 envelope은 WebSocket binary frame
+   안에 1:1로 들어갑니다. byte stream 위에서 message boundary를 다시 만들 필요가 없습니다.
 
-WebSocket is not load-bearing on the design — the
-[transport layer](#l1-transport) is a small Protocol that
-`InProcTransport` also implements (used by every test). Swapping in
-QUIC or a Unix socket would mean writing a new `_internal/transport_*.py`.
+WebSocket은 설계의 load-bearing 요소가 아닙니다. [transport layer](#l1-transport)는
+작은 Protocol이고, 모든 test가 쓰는 `InProcTransport`도 이를 구현합니다. QUIC이나
+Unix socket으로 바꾸려면 새 `_internal/transport_*.py`만 작성하면 됩니다.
 
-## The packet system
+## Packet system
 
-Every byte between two Lab nodes is framed as an **envelope**. The
-envelope is custom (not protobuf, not gRPC) for one concrete reason:
-we need to ride raw binary payloads (file bundles, session-event
-blobs, tokenizer state) without paying the base64 inflation a flat
-msgpack design would force.
+두 Lab node 사이의 모든 byte는 **envelope**으로 frame됩니다. envelope은 protobuf나
+gRPC가 아니라 custom입니다. 이유는 하나입니다. file bundle, session-event blob,
+tokenizer state 같은 raw binary payload를 base64 inflation 없이 실어야 합니다.
 
 ### Wire format (L2)
 
@@ -138,210 +128,164 @@ msgpack design would force.
 +----------------------------------------------------------+
 ```
 
-The header is msgpack (small, schema-flexible, fast). The payload is
-arbitrary bytes — the L4 codec decides how to interpret them.
+header는 msgpack입니다. 작고, schema-flexible하며, 빠릅니다. payload는 arbitrary
+bytes입니다. L4 codec이 해석 방식을 결정합니다.
 
-See `src/kohakuterrarium/laboratory/_internal/envelope.py` for the
-implementation.
+구현은 `src/kohakuterrarium/laboratory/_internal/envelope.py`를 보세요.
 
 ### Four layers
 
 | Layer | Concern | Key files |
 |-------|---------|-----------|
-| **L1** Transport | byte stream between nodes (WebSocket or in-proc) | `_internal/transport_ws.py`, `_internal/transport_inproc.py` |
-| **L2** Envelope | framing, routing metadata, signatures | `_internal/envelope.py` |
+| **L1** Transport | node 사이 byte stream(WebSocket 또는 in-proc) | `_internal/transport_ws.py`, `_internal/transport_inproc.py` |
+| **L2** Envelope | framing, routing metadata, signature | `_internal/envelope.py` |
 | **L3** Connection | handshake, heartbeat, addressing, membership | `_internal/host.py`, `_internal/client.py`, `_internal/protocol.py` |
-| **L4** Verbs | user-visible delivery primitives + APP namespacing | `verbs.py` (`Channel`, `Topic`), `_internal/app.py` (`AppMessage`) |
+| **L4** Verbs | user-visible delivery primitive + APP namespacing | `verbs.py` (`Channel`, `Topic`), `_internal/app.py` (`AppMessage`) |
 
 ### Envelope kinds
 
 | Kind | Purpose |
 |------|---------|
-| `SEND` | point-to-point delivery (L4 `Channel.send`) — load-balanced across subscribers |
-| `BROADCAST` | pub-sub fan-out (L4 `Topic.publish`) — every subscriber receives a copy |
-| `APP` | structured application message: `{namespace, type, body}` with optional request/response correlation |
-| `ACK` | acknowledgement for ack-required `SEND` |
+| `SEND` | point-to-point delivery(L4 `Channel.send`) — subscriber 사이 load-balanced |
+| `BROADCAST` | pub-sub fan-out(L4 `Topic.publish`) — 모든 subscriber가 copy 수신 |
+| `APP` | structured application message: `{namespace, type, body}` + optional request/response correlation |
+| `ACK` | ack-required `SEND`에 대한 acknowledgement |
 | `HELLO` / `WELCOME` / `HEARTBEAT` | connection lifecycle |
-| `CONTROL` | framework-internal (subscribe, register_creature, …) |
+| `CONTROL` | framework-internal(subscribe, register_creature, …) |
 
-Almost everything Studio and Terrarium do over the wire is an
-**APP** envelope. APP carries the namespace (e.g. `terrarium.runtime`,
-`studio.identity`, `terrarium.session.sync`), a type (the verb within
-the namespace), and a msgpack body. Both ends register *extension
-handlers* per namespace; the dispatch table is the only thing they
-need to agree on.
+Studio와 Terrarium이 wire 위에서 하는 거의 모든 일은 **APP** envelope입니다. APP은
+namespace(예: `terrarium.runtime`, `studio.identity`, `terrarium.session.sync`),
+type(namespace 안의 verb), msgpack body를 운반합니다. 양 끝은 namespace별 extension
+handler를 등록합니다. 합의해야 하는 것은 dispatch table뿐입니다.
 
-## Transparency goal 1: Studio sees one system
+## Transparency goal 1: Studio는 하나의 system을 봅니다
 
-Studio never knows whether a creature lives in-process or on a remote
-machine. The `TerrariumService` Protocol
-(`src/kohakuterrarium/terrarium/service.py`) has methods like
-`add_creature`, `list_creatures`, `chat`, `connect`. Three
-implementations satisfy it:
+Studio는 크리처가 in-process인지 remote machine인지 모릅니다.
+`TerrariumService` Protocol(`src/kohakuterrarium/terrarium/service.py`)에는
+`add_creature`, `list_creatures`, `chat`, `connect` 같은 method가 있습니다.
+이를 만족하는 구현은 셋입니다:
 
-- `LocalTerrariumService` — calls the in-process Terrarium directly.
-- `RemoteTerrariumService` — packs the arguments into an APP request
-  on `terrarium.runtime`, sends it, unpacks the response. One
-  instance per connected worker.
-- `MultiNodeTerrariumService` — owns a `LocalTerrariumService` plus
-  one `RemoteTerrariumService` per worker, routes per-creature ops by
-  a `creature_id → home_node` registry, fans out global ops.
+- `LocalTerrariumService` — in-process Terrarium을 직접 호출합니다.
+- `RemoteTerrariumService` — argument를 `terrarium.runtime` APP request로 pack하고,
+  보내고, response를 unpack합니다. connected worker마다 instance 하나입니다.
+- `MultiNodeTerrariumService` — `LocalTerrariumService` 하나와 worker별
+  `RemoteTerrariumService`를 소유하며, `creature_id → home_node` registry로
+  per-creature op를 route하고 global op를 fan-out합니다.
 
-In lab-host mode Studio holds the composite. Every Studio method that
-once called `engine.add_creature(...)` now calls
-`service.add_creature(..., on_node="worker-1")`. The hop disappears.
+lab-host mode에서 Studio는 composite을 들고 있습니다. 예전엔
+`engine.add_creature(...)`를 호출하던 Studio method가 이제
+`service.add_creature(..., on_node="worker-1")`를 호출합니다. hop은 사라집니다.
 
-## Transparency goal 2: Terrarium sees one engine
+## Transparency goal 2: Terrarium은 하나의 engine을 봅니다
 
-Channels and graph topology are also single-namespace. A creature
-calling `send_channel("ch1", "hello")` on worker-1 should deliver to
-every listener — including listeners on worker-2 — exactly as if both
-creatures lived in the same process. The Lab achieves this with two
-mechanisms:
+Channel과 graph topology도 single-namespace입니다. worker-1의 크리처가
+`send_channel("ch1", "hello")`를 호출하면 worker-2의 listener를 포함한 모든 listener에
+전달되어야 합니다. 마치 두 크리처가 같은 process에 있는 것처럼 말입니다.
+Lab은 두 메커니즘으로 이를 달성합니다:
 
 - **Cross-node connect** (`terrarium/multi_node_replication.py`).
-  When the user calls `service.connect(creatureA, creatureB)` and the
-  two creatures live on different workers, the host:
-  1. Adds the channel object on both workers' graphs.
-  2. Wires sender's send-side on sender's worker.
-  3. Wires receiver's listen-side on receiver's worker.
-  4. Cross-subscribes via `terrarium.broadcast` so a local send on
-     sender's worker fans out to receiver's worker, where the inject
-     path replays into the local channel registry.
-  5. Records the link in `service._cluster_links` (a `set[frozenset]`
-     of `(node_id, graph_id)` pairs).
+  사용자가 `service.connect(creatureA, creatureB)`를 호출하고 두 크리처가 다른
+  worker에 있으면 host는 channel object를 양쪽 graph에 추가하고, sender worker의
+  send-side와 receiver worker의 listen-side를 wire하며, `terrarium.broadcast`를 통해
+  cross-subscribe합니다. 그러면 sender worker의 local send가 receiver worker로 fan-out되고,
+  inject path가 local channel registry로 replay합니다. link는
+  `service._cluster_links`에 `(node_id, graph_id)` pair의 `set[frozenset]`으로 기록됩니다.
 - **Output-wiring forwarder** (`TerrariumOutputWireAdapter`).
-  Output-wire targets that point at creatures on other workers are
-  resolved through the broadcast adapter the same way.
+  다른 worker의 크리처를 target으로 하는 output wire도 같은 broadcast adapter를 통해 해석됩니다.
 
-After cross-node connect, the two workers' graphs form a *cluster* —
-a logical multi-creature graph spread across machines. The host's
-`MultiNodeTerrariumService` uses the cluster set to fold listings
-(`list_creatures` shows the union; `list_channels` deduplicates by
-name), so the frontend sees one connected component even though
-each worker keeps its own engine graph.
+Cross-node connect 이후 두 worker의 graph는 *cluster*가 됩니다. 여러 machine에 걸친
+logical multi-creature graph입니다. host의 `MultiNodeTerrariumService`는 cluster set을
+사용해 listing을 fold합니다(`list_creatures`는 union, `list_channels`는 name으로 dedup).
+frontend는 각 worker가 자기 engine graph를 유지한다는 사실과 무관하게 하나의 connected
+component를 봅니다.
 
-Hot-plug works the same way: `group_add_node` (a tool a privileged
-creature can call) hits the runtime adapter, which either spawns
-locally or routes via the service to another worker depending on
-whether the recipe specified a target node.
+Hot-plug도 같은 방식입니다. privileged creature가 호출할 수 있는 `group_add_node`는
+runtime adapter에 닿고, recipe가 target node를 지정했는지에 따라 local spawn하거나
+service를 통해 다른 worker로 route합니다.
 
-## Sessions: mirrored by syncing events
+## Sessions: event sync로 mirror됩니다
 
-The most unique design choice in the Lab is how persistence works.
+Lab에서 persistence가 동작하는 방식이 가장 독특한 설계입니다.
 
 ### Authoritative writer + read-side mirror
 
-Every running creature has exactly one **authoritative** `SessionStore`
-(a SQLite file via KohakuVault) — on the worker that hosts it. There
-is exactly one writer per session file. All events the creature
-generates land in that file first.
+실행 중인 모든 크리처에는 정확히 하나의 **authoritative** `SessionStore`가 있습니다
+(KohakuVault를 통한 SQLite 파일). 그것은 그 크리처를 host하는 worker에 있습니다.
+session file당 writer는 하나입니다. 크리처가 생성하는 모든 event는 먼저 그 파일에 들어갑니다.
 
-At the moment the worker attaches the store, it also installs a
-**`SessionEventTee`** (`session/sync.py`). The tee:
+worker가 store를 attach하는 순간 **`SessionEventTee`**(`session/sync.py`)도 설치합니다.
+tee는 store의 `meta`를 sync snapshot해 첫 wire message로 enqueue하고, store append
+callback을 subscribe한 뒤, namespace `terrarium.session.sync`의 APP message(type `meta`
+또는 `event`)로 모든 event를 host에 pump합니다.
 
-1. Synchronously snapshots the store's `meta` and enqueues it as the
-   first wire message.
-2. Subscribes to the store's append callback.
-3. Pumps every event over an APP message on namespace
-   `terrarium.session.sync` (type `meta` for the snapshot, type
-   `event` for each append), addressed to the host.
+host는 그 message를 받아 자기 session directory 아래 mirror store
+(`<KT_CONFIG_DIR>/sessions/mirror/<graph_id>.kohakutr`)에 쓰는
+**`SessionMirrorWriter`**를 실행합니다. mirror는 worker의 것과 동일한 실제
+`SessionStore`이며, wire-driven stream에 대해 append-only로 열릴 뿐입니다.
 
-The host runs a **`SessionMirrorWriter`** that receives those
-messages and writes them into a **mirror store** under its own session
-directory (`<KT_CONFIG_DIR>/sessions/mirror/<graph_id>.kohakutr`). The
-mirror is a real `SessionStore`, identical to the worker's, just
-opened in append-only fashion against the wire-driven stream.
-
-Studio's read APIs (history, viewer, search, fork) read from the
-mirror, never from the worker. The mirror is local SQLite, so paging
-through ten thousand events doesn't round-trip per page.
+Studio의 read API(history, viewer, search, fork)는 worker가 아니라 mirror를 읽습니다.
+mirror는 local SQLite이므로 1만 event를 page할 때 page마다 round-trip하지 않습니다.
 
 ### Ordering and durability
 
-- The tee uses a per-session outbound asyncio queue. Events are
-  delivered in append order to the host. If the link drops, the
-  pump retries with bounded backoff — events are buffered, not
-  lost.
-- The mirror writer applies meta keys first (so `config_path` /
-  `config_snapshot` land before any event), then appends events as
-  they arrive. Per-key writes are isolated: a single failing key
-  doesn't abort the rest.
-- The host's mirror file is best-effort. The worker's local file is
-  always the source of truth for resume.
+- tee는 session별 outbound asyncio queue를 사용합니다. event는 append order로 host에
+  전달됩니다. link가 끊기면 pump가 bounded backoff로 retry합니다. event는 buffer되고
+  손실되지 않습니다.
+- mirror writer는 meta key를 먼저 적용한 뒤 event를 append합니다. per-key write는
+  분리되어 있어 key 하나가 실패해도 나머지를 abort하지 않습니다.
+- host mirror file은 best-effort입니다. resume의 source of truth는 항상 worker local file입니다.
 
-### Why this design
+### 왜 이 설계인가
 
-Two reasons it's mirror-by-event rather than mirror-by-snapshot:
+snapshot mirror가 아니라 event mirror인 이유는 둘입니다:
 
-1. **Live reads.** Studio's history viewer can show events the
-   moment they arrive; no polling, no eventual-consistency
-   surprises on the order of seconds.
-2. **Disconnection survival.** If a worker drops mid-conversation,
-   the host still has every event up to the disconnect — Studio
-   keeps responding to history queries — and when the worker
-   reconnects, the mirror is already current; the tee picks up
-   from the next event with no resync RPC.
+1. **Live reads.** Studio history viewer가 event 도착 즉시 보여줄 수 있습니다.
+   polling도, 초 단위 eventual-consistency surprise도 없습니다.
+2. **Disconnect survival.** worker가 대화 중 drop되어도 host는 disconnect 전까지의
+   모든 event를 갖고 있으므로 history query에 계속 응답합니다. worker가 reconnect하면
+   mirror는 이미 최신이고 tee는 다음 event부터 이어갑니다.
 
-The trade-off is that a session lives in two places. We always treat
-the worker's file as authoritative; the mirror exists for read
-convenience and as the disk image we push BACK to the worker on
-resume (see below).
+trade-off는 session이 두 곳에 산다는 것입니다. worker file을 항상 authoritative로
+취급합니다. mirror는 read convenience이며, resume 때 worker로 다시 push하는 disk image이기도 합니다.
 
-### Why we don't shard the session
+### 왜 session을 shard하지 않는가
 
-Each creature/graph has exactly one file. We considered per-event
-fan-out to multiple mirrors and rejected it because:
+각 creature/graph는 정확히 하나의 file을 갖습니다. per-event fan-out to multiple mirror는
+다음 이유로 기각했습니다:
 
-- KohakuVault's SQLite append is already fast (~50 µs per event).
-- One file simplifies fork / search / viewer code paths.
-- The mirror is a faithful replica; you can `cp` it off and resume
-  on any node.
+- KohakuVault의 SQLite append는 이미 빠릅니다(event당 약 50 µs).
+- 하나의 file이 fork / search / viewer path를 단순하게 합니다.
+- mirror는 faithful replica입니다. `cp`해서 아무 node에서나 resume할 수 있습니다.
 
-## Resume: pushing the disk image back
+## Resume: disk image를 다시 push합니다
 
-Resume runs the same `engine.adopt_session(path)` it always has —
-but in multi-node mode, the path lives on the host and the engine
-lives on a worker. The host bridges that gap:
+Resume은 늘 그랬듯 `engine.adopt_session(path)`를 실행합니다. 다만 multi-node mode에서는
+path가 host에 있고 engine은 worker에 있습니다. host가 그 간극을 메웁니다:
 
-1. The user picks a session in the "Saved" tab and clicks **Resume on
-   worker-1**. The frontend sends
-   `POST /api/sessions/{sid}/resume {"on_node": "worker-1"}`.
-2. The route opens the mirror file, checkpoints any in-memory writes
-   (`mirror.checkpoint(sid)` flushes the SQLite WAL), reads the raw
-   bytes, and streams them to worker-1's `terrarium.files` adapter
-   under the `config://resume/` scope.
-3. Once the bytes are on the worker's disk, the route calls
-   worker-1's `terrarium.session.resume` adapter with the absolute
-   path of the just-pushed file.
-4. The worker's adapter calls `engine.adopt_session(local_path)`
-   which reads meta, dispatches to either single-creature
-   (`_resume_agent_into_engine`) or multi-creature
-   (`_resume_terrarium_into_engine`) rebuild, attaches the store,
-   and starts every adopted creature.
-5. The worker's `WorkerSessionAttacher` installs a new
-   `SessionEventTee`; subsequent events from the resumed creature(s)
-   flow back to the host mirror as if they had been spawned there
-   in the first place.
+1. 사용자가 "Saved" tab에서 session을 고르고 **Resume on worker-1**을 클릭합니다.
+   frontend는 `POST /api/sessions/{sid}/resume {"on_node": "worker-1"}`를 보냅니다.
+2. route는 mirror file을 열고, in-memory write를 checkpoint하고, raw bytes를 읽어
+   worker-1의 `terrarium.files` adapter에 `config://resume/` scope로 stream합니다.
+3. bytes가 worker disk에 올라가면 route는 방금 push한 file의 absolute path로
+   worker-1의 `terrarium.session.resume` adapter를 호출합니다.
+4. worker adapter는 `engine.adopt_session(local_path)`를 호출합니다. 이는 meta를 읽고,
+   single-creature 또는 multi-creature rebuild로 dispatch하고, store를 attach하고,
+   adopted creature를 모두 start합니다.
+5. worker의 `WorkerSessionAttacher`가 새 `SessionEventTee`를 설치합니다. 이후 event는
+   처음부터 그 worker에서 spawn된 것처럼 host mirror로 흐릅니다.
 
-### Why a config snapshot lives in the meta
+### config snapshot이 meta에 사는 이유
 
-For a recipe-defined creature, the worker can `Agent.from_path(...)`
-because the recipe folder exists on the worker's filesystem. But
-inline-spawned creatures (the SDK case, and recipes where the user
-typed `--home-dir` to isolate worker disks) often have no folder to
-load from on this machine. To make those resumable on any node, the
-worker's `_ensure_store_meta`
-(`src/kohakuterrarium/laboratory/adapters/_worker_session.py`)
-captures the full `AgentConfig` via `pack_agent_config` and stores it
-under `meta["config_snapshot"]`. The resume path
-(`session/resume.py::_rebuild_agent`) prefers `config_path` when the
-folder exists, and falls back to `unpack_agent_config(snapshot)`
-otherwise.
+Recipe-defined creature라면 recipe folder가 worker filesystem에 있으므로 worker는
+`Agent.from_path(...)`를 호출할 수 있습니다. 하지만 inline-spawned creature(SDK case,
+또는 `--home-dir`로 worker disk를 격리한 recipe)는 이 machine에 로드할 folder가 없을 수
+있습니다. 어떤 node에서도 resume 가능하게 하려고 worker의 `_ensure_store_meta`
+(`src/kohakuterrarium/laboratory/adapters/_worker_session.py`)는 `pack_agent_config`로
+전체 `AgentConfig`를 capture해 `meta["config_snapshot"]`에 저장합니다. resume path
+(`session/resume.py::_rebuild_agent`)는 folder가 있으면 `config_path`를 선호하고,
+없으면 `unpack_agent_config(snapshot)`로 fallback합니다.
 
 ### Single-creature resume (CF-6 baseline)
-
-For one creature on one worker:
 
 ```
 host: read mirror bytes
@@ -360,9 +304,7 @@ host: register session in _meta; respond with the synthesized Session handle
 
 ### Multi-creature graph resume (CF-6 cluster)
 
-For a cluster spanning multiple workers — each worker hosts part of
-the cluster's connected component — the user passes a `members`
-list:
+여러 worker에 걸친 cluster는 `members` list를 넘깁니다:
 
 ```http
 POST /api/sessions/{primary_sid}/resume
@@ -375,43 +317,29 @@ POST /api/sessions/{primary_sid}/resume
 }
 ```
 
-The route:
+route는 모든 worker가 연결되어 있는지 먼저 검증하고, 각 member에 single-creature resume
+flow를 실행한 뒤, 모든 member가 올라오면 cluster meta에 저장된 cross-node link마다
+`service.connect`를 다시 발행합니다. 이렇게 `_cluster_links`가 다시 채워지고 channel
+send가 이전과 같은 방식으로 fan-out됩니다. 응답은 `cluster_members`를 가진 combined
+`Session` handle입니다.
 
-1. Validates every named worker is connected (so we don't push to
-   some and fail on others, leaving a half-resumed cluster).
-2. For each member: runs the single-creature resume flow against the
-   member's `(sid, on_node)`.
-3. After every member is back up, **re-issues `service.connect`** for
-   each cross-node link encoded in the cluster meta, so
-   `_cluster_links` is repopulated and channel sends fan out the same
-   way they did before close.
-4. Returns the combined `Session` handle with `cluster_members`.
+cluster member list는 `stop_session` 시점에 각 member mirror meta에 저장되므로,
+`members`가 생략되어도 어떤 saved file에서든 auto-discover할 수 있습니다.
 
-The cluster member list is persisted at `stop_session` time into
-each member's mirror meta, so a cluster can be auto-discovered from
-any member's saved file (the route does this when `members` is
-omitted).
-
-**This is tested end-to-end** by `tests/e2e/test_multinode_journey.py`
-step *32g CF-6 cluster resume*: it spawns alpha on w1 + bravo on w2,
-forms a cross-node channel between them, drives chat traffic across
-the bridge, deletes both active sessions, then resumes via the
-members API and verifies `_cluster_links` is repopulated and chat
-still routes correctly.
+**이 경로는 end-to-end test되어 있습니다.** `tests/e2e/test_multinode_journey.py`의
+*32g CF-6 cluster resume* step은 w1의 alpha + w2의 bravo를 spawn하고, cross-node
+channel을 형성하고, bridge를 통해 chat traffic을 흘리고, active session을 삭제한 뒤,
+members API로 resume하여 `_cluster_links`가 다시 채워지고 chat이 계속 route되는지 검증합니다.
 
 ### Runtime topology mutations: snapshot + replay
 
-A recipe (`terrarium.yaml`) describes the topology a graph starts
-with. Everything the user (or a privileged tool) adds AFTER the
-recipe loads — extra channels via `service.add_channel`, extra wires
-via `service.connect`, removals via `disconnect` / `unwire` — lives
-only in the engine's in-memory `GraphTopology`. Without persistence
-it would be lost on every close + resume.
+Recipe(`terrarium.yaml`)는 graph가 시작할 topology를 설명합니다. recipe load 이후
+사용자 또는 privileged tool이 추가한 channel/wire/removal은 engine의 in-memory
+`GraphTopology`에만 있습니다. persist하지 않으면 close + resume마다 사라집니다.
 
-The engine writes a *full snapshot* of the current topology into
-`store.meta["runtime_topology"]` after every mutation
-(`add_channel`, `remove_channel`, `connect`, `disconnect`,
-`wire_creature`, `unwire_creature`). The shape:
+엔진은 모든 mutation(`add_channel`, `remove_channel`, `connect`, `disconnect`,
+`wire_creature`, `unwire_creature`) 뒤 현재 topology의 *full snapshot*을
+`store.meta["runtime_topology"]`에 씁니다:
 
 ```
 {
@@ -421,16 +349,13 @@ The engine writes a *full snapshot* of the current topology into
 }
 ```
 
-At resume time, `_resume_terrarium_into_engine` rebuilds the
-recipe-described topology first, then calls
-`topology_snapshot.replay(engine, sid)` which adds every channel +
-wire from the saved snapshot that isn't already in the graph.
-Because the snapshot is *full* (not a delta log), user removals are
-also reflected — anything the user removed simply isn't in the
-snapshot.
+resume 시 `_resume_terrarium_into_engine`은 recipe-described topology를 먼저
+재구성하고, `topology_snapshot.replay(engine, sid)`로 saved snapshot에만 있는 channel과
+wire를 추가합니다. snapshot은 delta log가 아니라 full snapshot이므로 user removal도
+반영됩니다. 제거된 것은 snapshot에 없을 뿐입니다.
 
-Implementation: `src/kohakuterrarium/terrarium/topology_snapshot.py`.
-Tested by `tests/integration/test_runtime_topology_resume.py`.
+구현: `src/kohakuterrarium/terrarium/topology_snapshot.py`.
+테스트: `tests/integration/test_runtime_topology_resume.py`.
 
 ### Known limits today
 
@@ -446,87 +371,69 @@ Tested by `tests/integration/test_runtime_topology_resume.py`.
 
 ## Identity: local-first
 
-LLM credentials are per-process, not per-cluster. The 1.5.x default
-is **local-first**:
+LLM credential은 cluster가 아니라 process별입니다. 1.5.x 기본값은 **local-first**입니다:
 
-1. The worker's `IdentityCache.sync_api_key(provider)` first reads
-   the worker's own `<KT_CONFIG_DIR>/api_keys.yaml` and provider
-   env vars.
-2. Only on miss does it fall back to whatever the host most recently
-   pushed via `studio.identity`.
-3. Codex OAuth tokens (`<KT_CONFIG_DIR>/codex-auth.json`) are the
-   same — local first, host second. **Codex tokens MUST be local**
-   because OAuth refresh is process-bound: trying to use the host's
-   token from a worker process always re-prompts the user.
+1. worker의 `IdentityCache.sync_api_key(provider)`는 먼저 worker 자신의
+   `<KT_CONFIG_DIR>/api_keys.yaml`과 provider env var를 읽습니다.
+2. miss일 때만 host가 `studio.identity`로 마지막 push한 값에 fallback합니다.
+3. Codex OAuth token(`<KT_CONFIG_DIR>/codex-auth.json`)도 local first, host second입니다.
+   **Codex token은 반드시 local이어야 합니다.** OAuth refresh가 process-bound라
+   worker process에서 host token을 쓰려 하면 항상 user에게 다시 prompt합니다.
 
-The `--home-dir` flag (`kt serve`, `kt lab-client`) sets
-`KT_CONFIG_DIR`, so each worker can carry its own independent
-credential store on disk.
+`--home-dir` flag(`kt serve`, `kt lab-client`)는 `KT_CONFIG_DIR`을 설정하므로 각 worker는
+disk에 독립 credential store를 가질 수 있습니다.
 
-In Settings → Providers, the user picks **Manage on:** to choose
-which node's credential store they're editing. Saving a key with a
-worker selected sends the write via Lab APP to that worker's
-`StudioIdentityAdapter`, which persists into the worker's local
-file. Codex login is the same — clicking **Codex login** while a
-worker is selected runs the OAuth flow *on that worker*, so the
-browser opens on the worker's machine and the resulting token lives
-on the worker's disk.
+Settings → Providers에서 사용자는 **Manage on:**으로 어느 node의 credential store를
+편집할지 고릅니다. worker를 선택하고 key를 저장하면 Lab APP을 통해 worker의
+`StudioIdentityAdapter`로 write가 전송되고, worker local file에 persist됩니다.
+Codex login도 같습니다. worker를 선택하고 **Codex login**을 클릭하면 OAuth flow가
+*그 worker*에서 실행되어 browser가 worker machine에서 열리고 token도 worker disk에
+저장됩니다.
 
 ## Files, deployment, and sandboxing
 
-- **`terrarium.files`** — scope-bounded file IO over Lab APP. Five
-  scopes: `workspace://<creature>`, `memory://<creature>`,
-  `package://<name>`, `recipe://<id>`, `config://`. Streamed
-  read/write for >512 KB payloads; idempotent atomic commit (target
-  files held open by an adopted SessionStore aren't rewritten — see
-  `_op_write_commit`).
-- **`studio.deploy`** — `push_creature_bundle`: walks a creature
-  folder, computes per-file SHA, pushes via `terrarium.files`,
-  atomic rename into `recipe://<name>/...`. Re-pushes are
-  idempotent via the hash check, so a worker that already has a
-  recipe doesn't redownload it.
-- **`terrarium.pty`** — proxy a worker shell session to a host-side
-  WebSocket. Frontend's terminal panel works against a remote
-  creature's working directory unchanged.
-- Path-form `add_creature("./my-creature/")` is REJECTED if the
-  worker's filesystem can't see the path. Use `studio.deploy` to
-  push the bundle first, then spawn with the worker-side
-  `recipe://` path.
+- **`terrarium.files`** — Lab APP 위 scope-bounded file IO. scope 다섯 가지:
+  `workspace://<creature>`, `memory://<creature>`, `package://<name>`,
+  `recipe://<id>`, `config://`. >512 KB payload는 streamed read/write.
+  idempotent atomic commit(채택된 SessionStore가 열고 있는 target file은 rewrite하지 않음 —
+  `_op_write_commit` 참고).
+- **`studio.deploy`** — `push_creature_bundle`: creature folder를 걷고, per-file SHA를
+  계산하고, `terrarium.files`로 push한 뒤, `recipe://<name>/...`으로 atomic rename합니다.
+  hash check 때문에 이미 recipe가 있는 worker는 다시 download하지 않습니다.
+- **`terrarium.pty`** — worker shell session을 host-side WebSocket으로 proxy합니다.
+  frontend terminal panel은 remote creature working directory에서도 그대로 동작합니다.
+- worker filesystem이 path를 볼 수 없으면 path-form `add_creature("./my-creature/")`는
+  거부됩니다. 먼저 `studio.deploy`로 bundle을 push하고 worker-side `recipe://` path로 spawn하세요.
 
 ## Cluster-wide fold
 
-A user opens a session in the dashboard and sees **one** chat with
-**one** creature list, even if the cluster spans three workers. The
-fold happens in two places:
+사용자는 dashboard에서 하나의 session을 열고, cluster가 세 worker에 걸쳐 있어도 **하나의**
+chat과 **하나의** creature list를 봅니다. fold는 두 곳에서 일어납니다:
 
-- **Listings** (`studio.sessions.cluster_fold`). Saved-sessions list,
-  active-sessions list, runtime-graph snapshot all union members of
-  the same cluster under the primary sid (lex-smallest member sid =
-  primary). The frontend never sees N separate sessions for one
-  cluster.
-- **Operational** (chat WebSocket, channels, memory, group tools).
-  Per-creature targeting is resolved through the `_home` registry,
-  so `chat` and `inject_input` reach the right worker even when the
-  caller addresses the creature by name.
+- **Listings** (`studio.sessions.cluster_fold`). saved-sessions list,
+  active-sessions list, runtime-graph snapshot은 같은 cluster의 member를 primary sid 아래에
+  union합니다(lexicographically smallest member sid = primary). frontend는 하나의 cluster를
+  N개의 session으로 보지 않습니다.
+- **Operational** (chat WebSocket, channel, memory, group tool). per-creature targeting은
+  `_home` registry로 resolve되므로 caller가 creature name으로 address해도 `chat`과
+  `inject_input`은 올바른 worker에 닿습니다.
 
 ## Glossary at a glance
 
 | Term | Meaning |
 |------|---------|
-| **Lab / Laboratory** | the `kohakuterrarium.laboratory` package; the network layer. |
-| **Host** | the process running `kt serve --mode lab-host`. Owns Studio + `HostEngine`. May also host agents via a coordination engine. |
-| **Worker** | a process running `kt lab-client`. Hosts creatures, exposes them over Lab adapters. |
-| **Node** | a host or a worker — anyone speaking the Lab protocol. Addressed by `node_id` (`_host` or the client's `--name`). |
-| **Adapter** | a class implementing one or more APP namespaces (e.g. `TerrariumRuntimeAdapter` serves the `terrarium.runtime` namespace). |
-| **`TerrariumService`** | the Protocol Studio calls. Three impls: `Local`, `Remote`, `MultiNode`. |
-| **Cluster** | a set of cross-node-connected graphs. Tracked in `MultiNodeTerrariumService._cluster_links`. One logical session from the user's perspective. |
-| **Mirror** | the host-side replica of a worker's session file, populated by `SessionEventTee` → `SessionMirrorWriter`. Source of all read APIs. |
-| **Cluster fold** | union-find over `_cluster_links` to map every member sid to the cluster's primary sid; used everywhere the frontend lists or addresses a cluster. |
+| **Lab / Laboratory** | `kohakuterrarium.laboratory` package; network layer. |
+| **Host** | `kt serve --mode lab-host`를 실행하는 process. Studio + `HostEngine` 소유. coordination engine으로 agent를 host할 수도 있음. |
+| **Worker** | `kt lab-client`를 실행하는 process. creature를 host하고 Lab adapter로 노출. |
+| **Node** | host 또는 worker — Lab protocol을 말하는 누구나. `node_id`(`_host` 또는 client `--name`)로 address됨. |
+| **Adapter** | 하나 이상의 APP namespace를 구현하는 class. 예: `TerrariumRuntimeAdapter`는 `terrarium.runtime` namespace를 serve. |
+| **`TerrariumService`** | Studio가 호출하는 Protocol. 구현은 `Local`, `Remote`, `MultiNode`. |
+| **Cluster** | cross-node-connected graph의 set. `MultiNodeTerrariumService._cluster_links`에서 추적. 사용자 관점의 하나의 logical session. |
+| **Mirror** | worker session file의 host-side replica. `SessionEventTee` → `SessionMirrorWriter`로 채워짐. 모든 read API의 source. |
+| **Cluster fold** | `_cluster_links` 위 union-find로 모든 member sid를 cluster primary sid에 mapping. frontend가 cluster를 list/address하는 모든 곳에서 사용. |
 
 ## Further reading
 
-- [Laboratory guide](../guides/laboratory.md) — how to actually run
-  it.
-- [Sessions](../guides/sessions.md) — persistence basics
-  (single-node).
-- [Terrarium](./multi-agent/terrarium.md) — the engine the Lab wraps.
+- [Laboratory guide](../guides/laboratory.md) — 실제 실행 방법.
+- [Sessions](../guides/sessions.md) — single-node persistence 기본.
+- [Terrarium](./multi-agent/terrarium.md) — Lab이 감싸는 engine.

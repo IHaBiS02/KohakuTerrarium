@@ -1,6 +1,6 @@
 ---
 title: Studio
-summary: The management layer above the Terrarium engine — catalog, identity, sessions, persistence, attach policies, and editors.
+summary: Terrarium 엔진 위에 있는 관리 계층 — 카탈로그, 아이덴티티, 세션, 영속성, attach 정책, 에디터.
 tags:
   - concepts
   - studio
@@ -9,116 +9,115 @@ tags:
 
 # Studio
 
-## What it is
+## 무엇인가
 
-**Studio** is the management layer above the `Terrarium` runtime engine.
-It is not a UI and it is not another agent. It is the shared Python
-surface for things that every UI and automation script otherwise has to
-re-implement:
+**Studio**는 `Terrarium` 런타임 엔진 위에 있는 관리 계층입니다. UI도
+아니고 또 하나의 에이전트도 아닙니다. 모든 UI와 자동화 스크립트가
+그렇지 않았다면 각자 다시 구현해야 했을 것들을 위한, 공유된 Python
+표면입니다:
 
-- package and built-in **catalog** lookup;
-- LLM profile, API key, MCP, and UI-preference **identity** state;
-- active **session lifecycle** over the `Terrarium` engine;
-- saved-session **persistence**: list, resume, fork, history, export;
-- live **attach policies**: IO chat, channel observer, trace, logs,
-  workspace files, and pty;
-- Studio **editors**: workspace creature/module CRUD and scaffolding.
+- 패키지 및 내장 요소 **카탈로그** 조회;
+- LLM 프로필, API 키, MCP, UI 환경설정 **아이덴티티** 상태;
+- `Terrarium` 엔진 위에서의 활성 **세션 수명 주기**;
+- 저장된 세션 **영속성**: 목록, 재개, 포크, 기록, 내보내기;
+- 라이브 **attach 정책**: IO 채팅, 채널 옵저버, 트레이스, 로그,
+  워크스페이스 파일, pty;
+- Studio **에디터**: 워크스페이스 크리처/모듈 CRUD 및 스캐폴딩.
 
-The Python facade is `kohakuterrarium.Studio`. The HTTP API, web UI,
-`kt` commands, and your own code should all delegate to the same Studio
-operations instead of duplicating catalog/session/settings logic.
+Python 파사드는 `kohakuterrarium.Studio`입니다. HTTP API, 웹 UI,
+`kt` 명령, 그리고 직접 작성한 코드는 카탈로그/세션/설정 로직을
+중복하는 대신 모두 동일한 Studio 작업에 위임해야 합니다.
 
-## The layer stack
+## 계층 스택
 
-Think in three programmatic facades:
+세 가지 프로그래밍 방식 파사드로 생각하세요:
 
-| Facade | Layer | Owns |
+| 파사드 | 계층 | 소유 대상 |
 |---|---|---|
-| `Agent` / creature internals | Creature | One LLM controller with tools, triggers, sub-agents, plugins, memory, I/O. |
-| `Terrarium` | Runtime engine | Live creatures, graph topology, channels, output wiring, hot-plug, engine events. |
-| `Studio` | Management layer | Catalog, identity, active sessions, saved sessions, attach policies, editor workflows. |
+| `Agent` / 크리처 내부 | 크리처 | 도구, 트리거, 서브에이전트, 플러그인, 메모리, I/O를 갖춘 하나의 LLM 컨트롤러. |
+| `Terrarium` | 런타임 엔진 | 살아 있는 크리처, 그래프 토폴로지, 채널, 출력 와이어링, 핫플러그, 엔진 이벤트. |
+| `Studio` | 관리 계층 | 카탈로그, 아이덴티티, 활성 세션, 저장된 세션, attach 정책, 에디터 워크플로. |
 
-Lower layers do not import higher layers:
+하위 계층은 상위 계층을 임포트하지 않습니다:
 
-- Creature code does not know `Terrarium` or `Studio` exist.
-- `Terrarium` hosts creatures, but does not know about `Studio`, HTTP,
-  or CLI.
-- `Studio` takes a `Terrarium` engine and adds management semantics on
-  top.
-- `api/`, `cli/`, and the frontend are adapters over Studio.
+- 크리처 코드는 `Terrarium`이나 `Studio`의 존재를 모릅니다.
+- `Terrarium`은 크리처를 호스팅하지만, `Studio`, HTTP, CLI에 대해서는
+  모릅니다.
+- `Studio`는 `Terrarium` 엔진을 받아 그 위에 관리 의미론을 더합니다.
+- `api/`, `cli/`, 프론트엔드는 Studio 위에 얹힌 어댑터입니다.
 
-The structure is: one runtime engine, one management layer, and thin
-UI adapters.
+구조는 이렇습니다: 하나의 런타임 엔진, 하나의 관리 계층, 그리고 얇은
+UI 어댑터.
 
-## Why Studio exists
+## Studio가 존재하는 이유
 
-Before Studio, the same responsibilities lived in multiple places:
+Studio 이전에는, 동일한 책임이 여러 곳에 흩어져 있었습니다:
 
-- package listing in both `kt list` and web routes;
-- profile/key/MCP logic in `kt config`, `kt model`, `kt login`, and
-  `/api/settings`;
-- active agent vs terrarium routes with duplicated lifecycle logic;
-- saved-session viewer/export/diff/resume code separate from runtime
-  session creation;
-- WebSocket chat/log/file/terminal endpoints each with their own attach
-  policy.
+- 패키지 목록 조회가 `kt list`와 웹 라우트 양쪽에;
+- 프로필/키/MCP 로직이 `kt config`, `kt model`, `kt login`,
+  `/api/settings`에;
+- 활성 에이전트 라우트와 테라리움 라우트가 수명 주기 로직을 중복한 채로;
+- 저장된 세션 뷰어/내보내기/diff/재개 코드가 런타임 세션 생성과
+  별개로;
+- WebSocket 채팅/로그/파일/터미널 엔드포인트가 각자 자기만의 attach
+  정책을 가진 채로.
 
-Studio turns those into one implementation per concern. The CLI prints
-terminal-shaped output. The HTTP API serialises JSON. The frontend
-renders panels. But all of them ask Studio to do the work.
+Studio는 그것들을 관심사당 하나의 구현으로 바꿉니다. CLI는 터미널
+모양의 출력을 찍습니다. HTTP API는 JSON을 직렬화합니다. 프론트엔드는
+패널을 렌더링합니다. 하지만 그 모두가 Studio에 작업을 요청합니다.
 
-## Sessions in Studio vs graphs in Terrarium
+## Studio의 세션 대 Terrarium의 그래프
 
-`Terrarium` owns **graphs**: connected components of live creatures.
-A solo creature is one graph. A multi-creature team is also one graph.
-Connecting two graphs merges them; disconnecting can split them.
+`Terrarium`은 **그래프**를 소유합니다: 살아 있는 크리처들의 연결
+요소(connected component)죠. 단독 크리처는 그래프 하나입니다. 멀티
+크리처 팀도 그래프 하나입니다. 두 그래프를 연결하면 병합되고, 연결을
+해제하면 분할될 수 있습니다.
 
-Studio names a graph a **session** when a user or UI is managing it.
-That session handle carries:
+Studio는 사용자나 UI가 관리하고 있는 그래프를 **세션**이라고 부릅니다.
+그 세션 핸들은 다음을 담습니다:
 
-- `session_id` — the graph id;
-- `kind` — `"creature"` for a one-creature graph, `"terrarium"` for a
-  multi-creature graph started from a recipe;
-- creature summaries for UI tabs and per-creature operations;
-- metadata Studio cares about, such as config path, working directory,
-  and creation time.
+- `session_id` — 그래프 id;
+- `kind` — 크리처가 하나인 그래프는 `"creature"`, 레시피에서 시작된
+  멀티 크리처 그래프는 `"terrarium"`;
+- UI 탭과 크리처별 작업을 위한 크리처 요약;
+- 설정 경로, 작업 디렉터리, 생성 시각 등 Studio가 신경 쓰는 메타데이터.
 
-This is why the public active-session API uses URLs like
-`/api/sessions/{sid}/creatures/{cid}/...`: a creature operation is
-always scoped by the graph/session that owns it.
+이것이 공개 활성 세션 API가
+`/api/sessions/{sid}/creatures/{cid}/...` 같은 URL을 쓰는 이유입니다:
+크리처 작업은 항상 그것을 소유한 그래프/세션으로 범위가 지정됩니다.
 
-Saved sessions are different: they are `.kohakutr` files on disk.
-Studio persistence can list them, resume them into a running engine,
-fork them, and build post-hoc viewer payloads.
+저장된 세션은 다릅니다: 디스크 위의 `.kohakutr` 파일이죠. Studio
+영속성은 이들을 목록 조회하고, 실행 중인 엔진으로 재개하고, 포크하고,
+사후(post-hoc) 뷰어 페이로드를 만들 수 있습니다.
 
-## Attach policies
+## attach 정책
 
-Not every creature is a chat bot. A monitor might have no user input; a
-scheduler might only emit logs; a multi-agent team might need a channel
-observer rather than a chat box. Studio separates **running** a creature
-from **attaching** a UI to it.
+모든 크리처가 챗봇인 것은 아닙니다. 어떤 모니터는 사용자 입력이 없을
+수 있고, 어떤 스케줄러는 로그만 내보낼 수 있으며, 어떤 멀티 에이전트
+팀은 채팅 상자보다 채널 옵저버가 필요할 수 있습니다. Studio는 크리처를
+**실행하는 것**과 거기에 UI를 **attach하는 것**을 분리합니다.
 
-Attach policies answer: "what live view/control surface makes sense for
-this running creature or session?"
+attach 정책은 다음 질문에 답합니다: "이 실행 중인 크리처나 세션에는
+어떤 라이브 뷰/제어 표면이 합당한가?"
 
-| Policy | Shape | Use |
+| 정책 | 형태 | 용도 |
 |---|---|---|
-| IO chat | read/write stream | Conversational creatures. |
-| Channel observer | read-only stream | Inspect graph channel traffic without consuming queue messages. |
-| Trace | read-only stream | Engine events, turns, topology changes, tool activity. |
-| Log | read-only stream | Process/runtime logs. |
-| Workspace files | browse/watch | File panels and editor refresh. |
-| PTY | read/write terminal | Shell attached to a creature working directory. |
+| IO 채팅 | 읽기/쓰기 스트림 | 대화형 크리처. |
+| 채널 옵저버 | 읽기 전용 스트림 | 큐 메시지를 소비하지 않고 그래프 채널 트래픽을 들여다보기. |
+| 트레이스 | 읽기 전용 스트림 | 엔진 이벤트, 턴, 토폴로지 변경, 도구 활동. |
+| 로그 | 읽기 전용 스트림 | 프로세스/런타임 로그. |
+| 워크스페이스 파일 | 탐색/감시 | 파일 패널과 에디터 갱신. |
+| PTY | 읽기/쓰기 터미널 | 크리처 작업 디렉터리에 붙은 셸. |
 
-The web dashboard exposes these through HTTP/WebSocket adapters. The
-`Studio.attach` namespace currently advertises available policies; more
-programmatic streaming helpers can live there without changing the
-runtime engine.
+웹 대시보드는 이들을 HTTP/WebSocket 어댑터를 통해 노출합니다.
+`Studio.attach` 네임스페이스는 현재 사용 가능한 정책을 광고합니다. 더
+많은 프로그래밍 방식 스트리밍 헬퍼가 런타임 엔진을 변경하지 않고
+여기에 자리 잡을 수 있습니다.
 
-## Don't confuse Studio with the web dashboard
+## Studio를 웹 대시보드와 혼동하지 마세요
 
-The web dashboard is a UI. Studio is the Python management layer the
-dashboard calls. You can use Studio with no web server:
+웹 대시보드는 UI입니다. Studio는 대시보드가 호출하는 Python 관리
+계층입니다. 웹 서버 없이 Studio를 사용할 수 있습니다:
 
 ```python
 from kohakuterrarium import Studio
@@ -128,30 +127,29 @@ async with Studio() as studio:
     print(session.session_id)
 ```
 
-You can also run the web dashboard, which mounts FastAPI routes and
-WebSocket endpoints over the same Studio/Terrarium concepts:
+웹 대시보드를 실행할 수도 있습니다. 이는 동일한 Studio/Terrarium 개념
+위에 FastAPI 라우트와 WebSocket 엔드포인트를 마운트합니다:
 
 ```bash
 kt web
 ```
 
-Both paths share the same mental model: Studio manages sessions;
-Terrarium runs creatures.
+두 경로 모두 동일한 멘탈 모델을 공유합니다: Studio는 세션을 관리하고,
+Terrarium은 크리처를 실행합니다.
 
-## When to use which layer
+## 어느 계층을 언제 쓸 것인가
 
-- Use **`Agent`** directly when you need full low-level control over one
-  creature's modules, event queue, output handlers, or test harness.
-- Use **`Terrarium`** when you need runtime topology: add creatures,
-  connect channels, hot-plug, observe engine events.
-- Use **`Studio`** when you are building a UI, service, automation, or
-  script that needs user-facing management concerns: packages,
-  settings, active sessions, saved sessions, attach policies, or
-  editors.
+- 크리처 하나의 모듈, 이벤트 큐, 출력 핸들러, 또는 테스트 하네스에 대한
+  완전한 저수준 제어가 필요할 때는 **`Agent`**를 직접 사용하세요.
+- 런타임 토폴로지가 필요할 때는 **`Terrarium`**을 사용하세요: 크리처
+  추가, 채널 연결, 핫플러그, 엔진 이벤트 관찰.
+- 패키지, 설정, 활성 세션, 저장된 세션, attach 정책, 에디터 같은
+  사용자 대면 관리 관심사가 필요한 UI, 서비스, 자동화, 또는 스크립트를
+  만들고 있을 때는 **`Studio`**를 사용하세요.
 
-## See also
+## 함께 보기
 
-- [Terrarium](multi-agent/terrarium.md) — the runtime engine Studio wraps.
-- [Programmatic Usage](../guides/programmatic-usage.md) — how to embed `Studio` and `Terrarium`.
-- [Studio guide](../guides/studio.md) — task-oriented examples.
-- [Python API](../reference/python.md) — signatures and namespace map.
+- [테라리움](multi-agent/terrarium.md) — Studio가 감싸는 런타임 엔진.
+- [프로그래밍 방식 사용](../guides/programmatic-usage.md) — `Studio`와 `Terrarium`을 임베드하는 방법.
+- [Studio 가이드](../guides/studio.md) — 작업 중심 예제.
+- [Python API](../reference/python.md) — 시그니처와 네임스페이스 맵.

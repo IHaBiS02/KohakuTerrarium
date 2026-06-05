@@ -1,73 +1,57 @@
 ---
-title: Plugin
-summary: Code that modifies the connections between modules without forking them — prompt plugins and lifecycle plugins.
+title: 플러그인
+summary: 모듈을 포크하지 않고 모듈 사이의 연결을 수정하는 코드 — 프롬프트 플러그인과 수명 주기 플러그인.
 tags:
   - concepts
   - module
   - plugin
 ---
 
-# Plugin
+# 플러그인
 
-## What it is
+## 무엇인가
 
-A **plugin** modifies the *connections between modules*, not the
-modules themselves. Modules are the blocks. Plugins are what runs at
-the seams.
+**플러그인(plugin)** 은 모듈 자체가 아니라 *모듈 사이의 연결* 을 수정합니다. 모듈이 블록이라면, 플러그인은 그 이음새(seam)에서 실행되는 것입니다.
 
-There are two flavours, each solving a different problem:
+두 가지 종류가 있으며, 각각 서로 다른 문제를 해결합니다.
 
-- **Prompt plugins** contribute content to the system prompt when the
-  controller builds it.
-- **Lifecycle plugins** hook into runtime events — before/after an LLM
-  call, before/after tool dispatch/execution, before/after a sub-agent
-  spawn, and at lifecycle checkpoints like compaction and interrupts.
+- **프롬프트 플러그인** 은 컨트롤러(controller)가 시스템 프롬프트를 빌드할 때 거기에 콘텐츠를 기여합니다.
+- **수명 주기(lifecycle) 플러그인** 은 런타임 이벤트에 훅(hook)합니다 — LLM 호출 전/후, 도구 디스패치/실행 전/후, 서브에이전트(sub-agent) 스폰 전/후, 그리고 컴팩션이나 인터럽트 같은 수명 주기 체크포인트에서.
 
-Together, plugins are the main way to add behaviour *without forking
-any module*.
+이 둘을 합치면, 플러그인은 *어떤 모듈도 포크하지 않고* 동작을 추가하는 주된 방법입니다.
 
-## Why it exists
+## 왜 존재하는가
 
-Most useful agent behaviours are not a new tool and not a new LLM —
-they are a rule that runs between them. Examples:
+유용한 에이전트 동작 대부분은 새로운 도구도 아니고 새로운 LLM도 아닙니다 — 그 둘 사이에서 실행되는 규칙입니다. 예를 들면:
 
-- "Before every bash call, check it against a safety policy."
-- "After every LLM call, count tokens for billing."
-- "Before every LLM call, retrieve relevant past events and inject
-  them into the messages."
-- "Always prepend a project-specific instruction section to the system
-  prompt."
+- "모든 bash 호출 전에, 안전 정책에 비추어 검사한다."
+- "모든 LLM 호출 후에, 과금을 위해 토큰을 센다."
+- "모든 LLM 호출 전에, 관련된 과거 이벤트를 검색해 메시지에 주입한다."
+- "시스템 프롬프트 앞에 항상 프로젝트별 지시 섹션을 덧붙인다."
 
-Each of these could be done by subclassing a module. That is invasive
-and fragile — you fork, someone upstream ships a change, you rebase.
-Plugins let you hook the seams without touching the blocks.
+이 각각은 모듈을 서브클래싱해서 할 수도 있습니다. 그러나 그 방식은 침습적이고 취약합니다 — 포크를 하면, 업스트림에서 누군가 변경을 내놓고, 그러면 리베이스를 해야 합니다. 플러그인은 블록을 건드리지 않고 이음새에 훅할 수 있게 해 줍니다.
 
-## How we define it
+## 어떻게 정의하는가
 
-### Prompt plugins
+### 프롬프트 플러그인
 
-A `BasePlugin` subclass with:
+다음을 갖춘 `BasePlugin` 서브클래스입니다:
 
-- a `name` and `priority` (lower = earlier in the prompt),
-- a `get_content(context) → str | None` that returns a section of
-  prompt text (or `None` to contribute nothing).
+- `name`과 `priority`(낮을수록 프롬프트에서 더 앞),
+- 프롬프트 텍스트의 한 섹션을 반환하는(또는 아무것도 기여하지 않으려면 `None`을 반환하는) `get_content(context) → str | None`.
 
-The aggregator (`prompt/aggregator.py`) sorts registered plugins by
-priority and concatenates their outputs into the final system prompt.
+집계기(`prompt/aggregator.py`)는 등록된 플러그인을 우선순위로 정렬하고 그 출력을 최종 시스템 프롬프트로 이어 붙입니다.
 
-Built-ins: `ToolListPlugin` (auto tool index), `FrameworkHintsPlugin`
-(how to call tools / use `##commands##`), `EnvInfoPlugin` (working
-dir, date, platform), `ProjectInstructionsPlugin` (loads
-`CLAUDE.md` / `.claude/rules.md`).
+내장 요소: `ToolListPlugin`(자동 도구 인덱스), `FrameworkHintsPlugin`(도구를 호출하는 방법 / `##commands##` 사용법), `EnvInfoPlugin`(작업 디렉터리, 날짜, 플랫폼), `ProjectInstructionsPlugin`(`CLAUDE.md` / `.claude/rules.md` 로드).
 
-### Lifecycle plugins
+### 수명 주기 플러그인
 
-A `BasePlugin` subclass with any of these hooks:
+다음 훅 중 아무것이나 갖춘 `BasePlugin` 서브클래스입니다:
 
 - `on_load(context)`, `on_unload()`
-- `should_apply(context) -> bool` or declarative `applies_to = {agent_names, model_patterns}`
-- `contribute_commands()` for custom `##command##` handlers
-- `contribute_termination_check()` for pluggable stop conditions
+- `should_apply(context) -> bool` 또는 선언적 `applies_to = {agent_names, model_patterns}`
+- 커스텀 `##command##` 핸들러를 위한 `contribute_commands()`
+- 끼워 넣을 수 있는 정지 조건을 위한 `contribute_termination_check()`
 - `pre_llm_call(messages, **kwargs) → list[dict] | None`
 - `post_llm_call(messages, response, usage, **kwargs) → str | None`
 - `pre_tool_dispatch(call, context) → ToolCallEvent | None`
@@ -75,56 +59,34 @@ A `BasePlugin` subclass with any of these hooks:
 - `post_tool_execute(result, **kwargs) → ToolResult | None`
 - `pre_subagent_run(task, **kwargs) → str | None`
 - `post_subagent_run(result, **kwargs) → Any | None`
-- Fire-and-forget callbacks such as `on_agent_start`, `on_agent_stop`,
-  `on_event`, `on_interrupt`, `on_task_promoted`, `on_compact_start`,
-  `on_compact_end`.
+- `on_agent_start`, `on_agent_stop`, `on_event`, `on_interrupt`, `on_task_promoted`, `on_compact_start`, `on_compact_end` 같은 발사 후 망각(fire-and-forget) 콜백.
 
-A `pre_*` hook can raise `PluginBlockError("message")` to abort the
-operation — the message becomes the tool result or a blocked
-`tool_complete` event. `post_llm_call` rewrites are special: when a
-plugin changes the final assistant text, the runtime emits an
-`assistant_message_edited` activity marker so UIs can show that the text
-was modified after generation.
+`pre_*` 훅은 `PluginBlockError("message")`를 발생시켜 작업을 중단할 수 있습니다 — 그 메시지가 도구 결과가 되거나 차단된 `tool_complete` 이벤트가 됩니다. `post_llm_call` 재작성은 특별합니다. 플러그인이 최종 어시스턴트 텍스트를 변경하면, 런타임은 `assistant_message_edited` 액티비티 마커를 발행하여 UI가 텍스트가 생성 후 수정되었음을 보여 줄 수 있게 합니다.
 
-## How we implement it
+## 어떻게 구현하는가
 
-`PluginManager` filters plugins by enable/disable state and by
-`should_apply(context)` before each hook call. `bootstrap/plugins.py`
-loads config-declared plugins on agent start; package-declared plugins
-are discoverable via `kohaku.yaml`.
+`PluginManager`는 각 훅 호출 전에 enable/disable 상태와 `should_apply(context)`로 플러그인을 필터링합니다. `bootstrap/plugins.py`는 에이전트 시작 시 설정에 선언된 플러그인을 로드합니다. 패키지에 선언된 플러그인은 `kohaku.yaml`을 통해 발견할 수 있습니다.
 
-Two newer extension points live alongside the hook surface:
+훅 표면과 나란히 두 개의 새로운 확장 지점이 있습니다:
 
-- **Controller commands.** Plugins and packages can register custom
-  `##name##` commands into the controller namespace.
-- **Termination voters.** Plugins can contribute a checker that receives
-  a `TerminationContext`; any checker can stop the run.
+- **컨트롤러 명령.** 플러그인과 패키지는 컨트롤러 네임스페이스에 커스텀 `##name##` 명령을 등록할 수 있습니다.
+- **종료 투표자.** 플러그인은 `TerminationContext`를 받는 체커를 기여할 수 있습니다. 어느 체커든 실행을 멈출 수 있습니다.
 
-## What you can therefore do
+## 그래서 무엇을 할 수 있는가
 
-- **Safety guards.** A `pre_tool_execute` plugin that rejects dangerous
-  commands.
-- **Token accounting.** `post_llm_call` counting tokens and writing to
-  an external store.
-- **Seamless memory.** `pre_llm_call` running an embedding lookup over
-  past events and prepending relevant context — essentially RAG over
-  session history without tool calls.
-- **Smart guard.** A `pre_tool_execute` plugin that runs a small
-  *nested agent* to decide whether the action is acceptable. Plugins
-  are Python, and agents are Python, so this is legal. See
-  [patterns](../patterns.md).
-- **Prompt composition.** A prompt plugin that injects dynamic
-  instructions derived from scratchpad state or session metadata.
+- **안전 가드.** 위험한 명령을 거부하는 `pre_tool_execute` 플러그인.
+- **토큰 회계.** 토큰을 세어 외부 스토어에 기록하는 `post_llm_call`.
+- **매끄러운 메모리.** 과거 이벤트에 대해 임베딩 조회를 실행하고 관련 컨텍스트를 앞에 덧붙이는 `pre_llm_call` — 본질적으로 도구 호출 없이 세션 기록에 대한 RAG입니다.
+- **스마트 가드.** 작은 *중첩 에이전트* 를 실행하여 그 동작이 허용 가능한지 판단하는 `pre_tool_execute` 플러그인. 플러그인은 Python이고 에이전트도 Python이므로, 이것은 합법입니다. [patterns](../patterns.md)를 참고하세요.
+- **프롬프트 컴포지션.** 스크래치패드 상태나 세션 메타데이터에서 파생한 동적 지시를 주입하는 프롬프트 플러그인.
 
-## Don't be bounded
+## 한계에 갇히지 마세요
 
-Plugins are optional. A creature with no plugins works fine. But when
-you find yourself thinking "I need a new kind of behaviour everywhere
-in the loop," the answer is almost always a plugin, not a new module.
+플러그인은 선택 사항입니다. 플러그인이 없는 크리처(creature)도 잘 동작합니다. 하지만 "루프 어디에서나 새로운 종류의 동작이 필요하다"는 생각이 든다면, 그 답은 거의 항상 새 모듈이 아니라 플러그인입니다.
 
-## See also
+## 함께 보기
 
-- [Controller](controller.md) — where the hooks fire.
-- [Prompt aggregation](../impl-notes/prompt-aggregation.md) — how prompt plugins slot in.
-- [Patterns — smart guard, seamless memory](../patterns.md) — agent-inside-plugin.
-- [reference/plugin-hooks.md](../../reference/plugin-hooks.md) — every hook signature.
+- [컨트롤러](controller.md) — 훅이 발사되는 곳.
+- [프롬프트 집계](../impl-notes/prompt-aggregation.md) — 프롬프트 플러그인이 어떻게 끼워지는가.
+- [패턴 — 스마트 가드, 매끄러운 메모리](../patterns.md) — 플러그인 안의 에이전트.
+- [reference/plugin-hooks.md](../../reference/plugin-hooks.md) — 모든 훅 시그니처.

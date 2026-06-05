@@ -1,6 +1,6 @@
 ---
-title: Session & environment
-summary: Per-creature private state (session) vs. terrarium-shared state (environment) and how they interact.
+title: 세션과 환경
+summary: 크리처별 비공개 상태(세션) 대 테라리움 공유 상태(환경), 그리고 둘이 어떻게 상호작용하는가.
 tags:
   - concepts
   - module
@@ -8,92 +8,65 @@ tags:
   - environment
 ---
 
-# Session and environment
+# 세션과 환경
 
-## What it is
+## 무엇인가
 
-Two levels of state:
+두 가지 수준의 상태가 있습니다:
 
-- **Session** — private to one creature. Holds the creature's
-  scratchpad, private channels, TUI reference, job store, and any
-  custom extras.
-- **Environment** — shared across a whole run (specifically, a whole
-  terrarium). Holds the shared channel registry and a small
-  custom-context dict.
+- **세션(session)** — 하나의 크리처(creature)에 비공개입니다. 크리처의 스크래치패드, 비공개 채널(channel), TUI 레퍼런스, 잡 스토어, 그리고 커스텀 부가 항목을 담습니다.
+- **환경(environment)** — 한 번의 실행 전체(구체적으로는 하나의 테라리움(terrarium) 전체)에 걸쳐 공유됩니다. 공유 채널 레지스트리와 작은 커스텀 컨텍스트 딕셔너리를 담습니다.
 
-A standalone creature has a session. A terrarium has an environment
-and one session per creature.
+단독 실행 크리처는 세션을 가집니다. 테라리움은 환경 하나와 크리처마다 하나의 세션을 가집니다.
 
-## Why it exists
+## 왜 존재하는가
 
-In a multi-agent system, the wrong default is "everything is shared."
-If every creature can write every other creature's scratchpad, you
-have built Global Mutable State with extra steps. Debugging becomes
-impossible.
+멀티 에이전트 시스템에서 잘못된 기본값은 "모든 것이 공유된다"입니다. 모든 크리처가 다른 모든 크리처의 스크래치패드에 쓸 수 있다면, 절차만 늘어난 전역 가변 상태(Global Mutable State)를 만든 셈입니다. 디버깅이 불가능해집니다.
 
-The framework's default is the reverse: **private by default, shared
-by opt-in**. A creature keeps its own state unless it explicitly sends
-to a shared channel. The terrarium is the only thing that sees all the
-creatures; the creatures see only their own session and the shared
-channels they asked to listen on.
+프레임워크의 기본값은 그 반대입니다: **기본은 비공개, 공유는 옵트인(opt-in)**. 크리처는 명시적으로 공유 채널에 보내지 않는 한 자신의 상태를 그대로 유지합니다. 모든 크리처를 보는 것은 오직 테라리움뿐입니다. 크리처는 자기 자신의 세션과, 자신이 청취하기로 요청한 공유 채널만 봅니다.
 
-## How we define it
+## 어떻게 정의하는가
 
 ```
-Environment (optional, one per terrarium)
+Environment (선택 사항, 테라리움당 하나)
 ├── shared_channels  (ChannelRegistry)
-├── context          (dict, user-defined)
-└── <no private state here>
+├── context          (dict, 사용자 정의)
+└── <여기에는 비공개 상태가 없음>
 
-Session (one per creature)
-├── scratchpad       (key-value, private)
-├── channels         (private ChannelRegistry; may be aliased to shared)
-├── tui              (TUI reference, when applicable)
-├── extras           (dict, user-defined)
-└── key              (session identifier)
+Session (크리처당 하나)
+├── scratchpad       (키-값, 비공개)
+├── channels         (비공개 ChannelRegistry; 공유에 별칭이 걸릴 수 있음)
+├── tui              (해당 시 TUI 레퍼런스)
+├── extras           (dict, 사용자 정의)
+└── key              (세션 식별자)
 ```
 
-Rules:
+규칙:
 
-- A creature only has one session.
-- An environment is shared across creatures. A standalone creature
-  can skip it.
-- Shared channels live on the environment. A creature opts in by
-  adding a `ChannelTrigger` for a given channel name.
-- Scratchpad is always session-private.
+- 크리처는 세션을 하나만 가집니다.
+- 환경은 크리처 간에 공유됩니다. 단독 실행 크리처는 이를 건너뛸 수 있습니다.
+- 공유 채널은 환경에 존재합니다. 크리처는 주어진 채널 이름에 대해 `ChannelTrigger`를 추가하여 옵트인합니다.
+- 스크래치패드는 항상 세션 비공개입니다.
 
-## How we implement it
+## 어떻게 구현하는가
 
-`core/session.py` defines `Session` and helpers for fetching/creating
-sessions by key. `core/environment.py` defines `Environment`. The
-`Terrarium` engine creates one environment per graph and attaches the
-appropriate session store to each hosted creature.
+`core/session.py`는 `Session`과 키로 세션을 가져오거나 생성하는 헬퍼를 정의합니다. `core/environment.py`는 `Environment`를 정의합니다. `Terrarium` 엔진은 그래프마다 하나의 환경을 생성하고, 호스팅하는 각 크리처에 적절한 세션 스토어를 연결합니다.
 
-The `scratchpad` builtin tool reads/writes the current creature's
-session scratchpad. The `send_message` tool picks the right channel
-registry (private first, then shared).
+`scratchpad` 내장 도구는 현재 크리처의 세션 스크래치패드를 읽고 씁니다. `send_message` 도구는 알맞은 채널 레지스트리를 고릅니다(비공개를 먼저, 그다음 공유).
 
-## What you can therefore do
+## 그래서 무엇을 할 수 있는가
 
-- **Private cross-turn memory.** Each creature uses its scratchpad as
-  a working notebook; nothing leaks.
-- **Shared rendezvous.** Two creatures that both listen on a shared
-  channel can coordinate without knowing each other's internals.
-- **Session as state bus for one creature.** Cooperating tools inside
-  one creature use scratchpad as a KV rendezvous.
-- **Environment-scoped custom context.** An HTTP app that drives a
-  terrarium can stash user-identity / request-id on the environment's
-  `context` dict and let plugins pick it up.
+- **비공개 턴 간 메모리.** 각 크리처는 자신의 스크래치패드를 작업용 노트로 사용합니다. 아무것도 새어 나가지 않습니다.
+- **공유 랑데부.** 둘 다 공유 채널을 청취하는 두 크리처는 서로의 내부를 알지 못해도 협력할 수 있습니다.
+- **한 크리처를 위한 상태 버스로서의 세션.** 한 크리처 안에서 협력하는 도구들이 스크래치패드를 KV 랑데부로 사용합니다.
+- **환경 범위의 커스텀 컨텍스트.** 테라리움을 구동하는 HTTP 앱은 환경의 `context` 딕셔너리에 사용자 아이덴티티 / 요청 ID를 넣어 두고, 플러그인이 이를 가져가게 할 수 있습니다.
 
-## Don't be bounded
+## 한계에 갇히지 마세요
 
-Standalone creatures do not need environments. Trigger-only creatures
-do not strictly need scratchpads. The framework enforces the
-private/shared split only where it matters — it is happy to treat a
-single-creature session as the only state.
+단독 실행 크리처는 환경이 필요 없습니다. 트리거 전용 크리처는 반드시 스크래치패드가 필요한 것은 아닙니다. 프레임워크는 비공개/공유 분리를 중요한 곳에서만 강제합니다 — 단일 크리처 세션을 유일한 상태로 취급해도 전혀 문제없습니다.
 
-## See also
+## 함께 보기
 
-- [Channel](channel.md) — the opt-in sharing primitive.
-- [Multi-agent / terrarium](../multi-agent/terrarium.md) — where environments matter.
-- [impl-notes/session-persistence](../impl-notes/session-persistence.md) — how session state actually lives on disk.
+- [채널](channel.md) — 옵트인 공유 프리미티브.
+- [멀티 에이전트 / 테라리움](../multi-agent/terrarium.md) — 환경이 중요한 곳.
+- [impl-notes/session-persistence](../impl-notes/session-persistence.md) — 세션 상태가 디스크에 실제로 어떻게 존재하는가.

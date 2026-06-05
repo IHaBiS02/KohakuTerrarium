@@ -1,92 +1,90 @@
 ---
-title: Non-blocking compaction
-summary: How the controller keeps running while the summariser rebuilds a compacted conversation in the background.
+title: 논블로킹 컴팩션
+summary: 요약기가 백그라운드에서 컴팩트된 대화를 재구성하는 동안 컨트롤러가 계속 실행되는 방법.
 tags:
   - concepts
   - impl-notes
   - compaction
 ---
 
-# Non-blocking compaction
+# 논블로킹 컴팩션
 
-## The problem this solves
+## 이 설계가 푸는 문제
 
-A creature that runs for hours accumulates conversation. Eventually
-the prompt exceeds the model's context budget. The standard fix is
-compaction: summarise old turns into a condensed note, keep recent
-turns raw. But compaction is itself an LLM call — if the controller
-is blocked while the summariser works, an ambient agent freezes for
-tens of seconds while 50 k tokens get rewritten.
+몇 시간 동안 실행되는 크리처(creature)는 대화를 누적합니다. 결국
+프롬프트가 모델의 컨텍스트 예산을 초과하게 됩니다. 표준적인 해결책은
+컴팩션입니다. 오래된 턴을 압축된 노트로 요약하고, 최근 턴은 원시
+상태로 유지하는 것이죠. 하지만 컴팩션 자체가 LLM 호출입니다 —
+요약기가 일하는 동안 컨트롤러가 차단된다면, 5만 토큰이 다시 쓰이는
+수십 초 동안 상시 동작하는 에이전트가 멈춰 버립니다.
 
-For a coding-agent-style creature that is tolerable. For a
-monitoring or conversational creature it is a product defect.
+코딩 에이전트 스타일의 크리처라면 그 정도는 견딜 만합니다. 하지만
+모니터링이나 대화형 크리처에는 제품 결함입니다.
 
-## Options considered
+## 검토한 선택지
 
-- **Synchronous pause.** Stop the controller, summarise, resume.
-  Simple, but produces long freezes.
-- **Hand off to a separate agent.** Overkill for what is essentially
-  "rewrite the old turns into a paragraph."
-- **Background task + atomic splice.** Summarise in parallel with the
-  controller; swap the conversation in between turns. This is what
-  the framework does.
+- **동기식 일시 중지.** 컨트롤러를 멈추고, 요약하고, 재개합니다.
+  단순하지만, 긴 정지 시간을 만듭니다.
+- **별도 에이전트에 위임.** "오래된 턴을 한 단락으로 다시 쓰기"라는,
+  본질적으로 단순한 작업에는 과한 방법입니다.
+- **백그라운드 작업 + 원자적 스플라이스.** 컨트롤러와 병렬로
+  요약하고, 턴 사이에 대화를 교체합니다. 프레임워크가 하는 방식입니다.
 
-## What we actually do
+## 실제로 하는 일
 
-The conversation is split conceptually into two zones:
+대화는 개념적으로 두 영역으로 나뉩니다:
 
 ```
   [ ----- compact zone ----- ][ --- live zone (keep_recent_turns) --- ]
            eligible                            raw, never summarised
 ```
 
-Flow:
+흐름:
 
-1. After every turn, the compact manager checks
-   `prompt_tokens >= threshold * max_tokens`.
-2. If yes, it emits a `compact_start` activity event and spawns a
-   background `asyncio.Task`.
-3. The task:
-   - snapshots the compact zone,
-   - runs the summariser LLM (the main controller's LLM, or a
-     dedicated cheaper `compact_model` if configured),
-   - produces a summary that preserves decisions, file paths, error
-     strings, and other high-signal tokens verbatim.
-4. Meanwhile the controller keeps processing events — tools run,
-   sub-agents spawn, the user can keep typing.
-5. When the summary is ready, the manager waits for the current turn
-   to end, then **atomically** rewrites the conversation:
-   - old compact zone replaced by `{system prompt, prior summaries,
-     new summary, live zone raw messages}`,
-   - emits a `compact_complete` event.
+1. 매 턴 이후, 컴팩트 매니저는
+   `prompt_tokens >= threshold * max_tokens`를 확인합니다.
+2. 만족하면 `compact_start` 액티비티 이벤트를 내보내고 백그라운드
+   `asyncio.Task`를 생성합니다.
+3. 이 작업은:
+   - 컴팩트 영역의 스냅샷을 찍고,
+   - 요약기 LLM(메인 컨트롤러의 LLM, 또는 설정된 경우 더 저렴한 전용
+     `compact_model`)을 실행하며,
+   - 결정 사항, 파일 경로, 오류 문자열, 그 밖의 신호가 강한 토큰을
+     원문 그대로 보존하는 요약을 생성합니다.
+4. 그 사이 컨트롤러는 계속 이벤트를 처리합니다 — 도구가 실행되고,
+   서브에이전트가 생성되며, 사용자는 계속 입력할 수 있습니다.
+5. 요약이 준비되면, 매니저는 현재 턴이 끝나기를 기다린 다음 대화를
+   **원자적으로** 다시 씁니다:
+   - 기존 컴팩트 영역을 `{시스템 프롬프트, 이전 요약들, 새 요약,
+     라이브 영역의 원시 메시지}`로 교체하고,
+   - `compact_complete` 이벤트를 내보냅니다.
 
-## Invariants preserved
+## 보존되는 불변식
 
-- **No mid-turn swap.** Conversation is only replaced between turns,
-  so the controller never sees messages vanish during an LLM call.
-- **Live zone never shrinks during compaction.** New turns accrete
-  onto the live zone while the summary is in flight; the splice
-  accounts for that.
-- **Summaries stack.** The next compaction produces a summary that
-  includes the previous summary, so history degrades gracefully rather
-  than getting lost.
-- **Opt-out per creature.** `compact.enabled: false` disables it
-  entirely.
+- **턴 중간 교체 없음.** 대화는 오직 턴 사이에만 교체되므로,
+  컨트롤러는 LLM 호출 도중에 메시지가 사라지는 것을 결코 보지
+  않습니다.
+- **컴팩션 중 라이브 영역은 절대 줄어들지 않음.** 요약이 진행되는
+  동안 새 턴이 라이브 영역에 쌓이며, 스플라이스는 이를 고려합니다.
+- **요약은 누적됨.** 다음 컴팩션은 이전 요약을 포함하는 요약을
+  생성하므로, 기록은 사라지는 대신 점진적으로 열화됩니다.
+- **크리처별 옵트아웃.** `compact.enabled: false`는 이를 완전히
+  비활성화합니다.
 
-## Where it lives in the code
+## 코드 안에서의 위치
 
-- `src/kohakuterrarium/core/compact.py` — `CompactManager` with the
-  start/pending/done state machine.
-- `src/kohakuterrarium/core/agent.py` — `_init_compact_manager()` wires
-  the manager into the agent on `start()`.
-- `src/kohakuterrarium/core/controller.py` — the post-turn hook that
-  asks the manager to consider compaction.
-- `src/kohakuterrarium/builtins/user_commands/compact.py` — `/compact`
-  for manual trigger.
+- `src/kohakuterrarium/core/compact.py` — start/pending/done 상태
+  머신을 가진 `CompactManager`.
+- `src/kohakuterrarium/core/agent.py` — `_init_compact_manager()`가
+  `start()` 시점에 매니저를 에이전트에 연결합니다.
+- `src/kohakuterrarium/core/controller.py` — 매니저에게 컴팩션을
+  고려하도록 요청하는 턴 후(post-turn) 훅.
+- `src/kohakuterrarium/builtins/user_commands/compact.py` — 수동
+  트리거를 위한 `/compact`.
 
-## See also
+## 함께 보기
 
-- [Memory and compaction](../modules/memory-and-compaction.md) — the
-  conceptual picture.
+- [메모리와 컴팩션](../modules/memory-and-compaction.md) — 개념적
+  그림.
 - [reference/configuration.md — `compact`](../../reference/configuration.md) —
-  per-creature config knobs.
+  크리처별 설정 노브.

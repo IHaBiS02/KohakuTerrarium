@@ -1,34 +1,33 @@
 ---
-title: Implementation notes
-summary: Deep dives into how specific subsystems actually work — for contributors and curious readers.
+title: 구현 노트
+summary: 특정 서브시스템이 실제로 동작하는 방식에 대한 심화 분석 — 기여자와 호기심 많은 독자를 위해.
 tags:
   - concepts
   - impl-notes
   - internals
 ---
 
-# Impl notes
+# 구현 노트
 
-Five specific implementation choices that deserve their own short
-concept doc — not because a user has to know them to use KT, but
-because they surface design decisions that recur elsewhere and are
-useful mental models in their own right.
+별도의 짧은 개념 문서로 다룰 가치가 있는 다섯 가지 구체적인 구현
+선택들입니다 — KT를 쓰기 위해 사용자가 반드시 알아야 해서가 아니라,
+다른 곳에서도 반복적으로 등장하며 그 자체로 유용한 멘탈 모델이 되는
+설계 결정들을 드러내기 때문입니다.
 
-- [Non-blocking compaction](non-blocking-compaction.md) — how a
-  creature summarises its own history without pausing the controller.
-- [Stream parser](stream-parser.md) — why tools start before the LLM
-  stops talking.
-- [Prompt aggregation](prompt-aggregation.md) — how the final system
-  prompt is assembled (base + tools + hints + topology + named
-  outputs + plugins), and why `skill_mode` lets you choose "ship full
-  docs" vs "load on demand."
-- [Session persistence](session-persistence.md) — the dual-store model
-  (append-only event log + conversation snapshots) that lets one
-  `.kohakutr` serve resume, human search, and agent-side RAG.
-- [Graph and sessions](graph-and-sessions.md) — how the terrarium
-  engine computes connected components, mutates topology under
-  hot-plug calls, and keeps the session store consistent across
-  auto-merge and auto-split.
+- [논블로킹 컴팩션](non-blocking-compaction.md) — 크리처(creature)가
+  컨트롤러를 멈추지 않고 자신의 기록을 요약하는 방법.
+- [스트림 파서](stream-parser.md) — LLM이 말을 멈추기 전에 도구가
+  시작되는 이유.
+- [프롬프트 집계](prompt-aggregation.md) — 최종 시스템 프롬프트가
+  조립되는 방식(베이스 + 도구 + 힌트 + 토폴로지 + 명명된 출력 +
+  플러그인), 그리고 `skill_mode`가 "전체 문서를 함께 배포" 대 "주문형
+  로드"를 선택하게 해 주는 이유.
+- [세션 영속성](session-persistence.md) — 하나의 `.kohakutr`이 재개,
+  사람 검색, 에이전트 측 RAG를 모두 처리하게 해 주는 이중 스토어
+  모델(추가 전용 이벤트 로그 + 대화 스냅샷).
+- [그래프와 세션](graph-and-sessions.md) — 테라리움 엔진이 연결
+  컴포넌트를 계산하고, 핫플러그 호출에서 토폴로지를 변형하며,
+  자동 병합과 자동 분할에 걸쳐 세션 스토어를 일관되게 유지하는 방법.
 
-Each doc follows the same shape: *problem → options considered → what
-we do → invariants preserved → where it lives in the code.*
+각 문서는 동일한 형태를 따릅니다: *문제 → 검토한 선택지 → 실제로 하는
+일 → 보존되는 불변식 → 코드 안에서의 위치.*

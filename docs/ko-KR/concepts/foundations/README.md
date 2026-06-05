@@ -1,23 +1,22 @@
 ---
-title: Foundations
-summary: Why the framework exists, what an agent is in its model, and how the six modules wire up at runtime.
+title: 기초
+summary: 이 프레임워크가 존재하는 이유, 모델 안에서 에이전트란 무엇인가, 그리고 여섯 모듈이 런타임에 어떻게 와이어링되는가.
 tags:
   - concepts
   - foundations
 ---
 
-# Foundations
+# 기초
 
-Three short docs that stake the ground for everything else.
+그 밖의 모든 것을 위한 토대를 다지는 짧은 문서 세 편입니다.
 
-- [Why KohakuTerrarium exists](why-kohakuterrarium.md) — the problem the
-  framework is a response to.
-- [What is an agent](what-is-an-agent.md) — chat bot → agent in one
-  derivation. Introduces the six modules of a creature.
-- [Composing an agent](composing-an-agent.md) — structural view: how
-  those modules wire up, and why everything flows through a single
-  event queue.
+- [KohakuTerrarium이 존재하는 이유](why-kohakuterrarium.md) — 이
+  프레임워크가 응답하고자 하는 문제.
+- [에이전트란 무엇인가](what-is-an-agent.md) — 챗봇에서 에이전트로
+  이어지는 단 하나의 유도. 크리처(creature)의 여섯 모듈을 소개합니다.
+- [에이전트 구성하기](composing-an-agent.md) — 구조적 관점: 그 모듈들이
+  어떻게 와이어링되며, 왜 모든 것이 하나의 이벤트 큐를 통해 흐르는가.
 
-If you only read one page in all of concepts, read
-[what-is-an-agent](what-is-an-agent.md). It is the one that earns the
-rest.
+개념 문서 중 단 한 페이지만 읽는다면
+[에이전트란 무엇인가](what-is-an-agent.md)를 읽으세요. 나머지 내용을
+지탱하는 바로 그 페이지입니다.

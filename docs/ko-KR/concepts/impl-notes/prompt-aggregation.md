@@ -1,120 +1,115 @@
 ---
-title: Prompt aggregation
-summary: How the system prompt is assembled from personality, tool list, framework hints, and on-demand skills.
+title: 프롬프트 집계
+summary: 시스템 프롬프트가 성격, 도구 목록, 프레임워크 힌트, 온디맨드 skill에서 어떻게 조립되는지 설명합니다.
 tags:
   - concepts
   - impl-notes
   - prompt
 ---
 
-# Prompt aggregation
+# 프롬프트 집계
 
-## The problem this solves
+## 이 문제가 해결하는 것
 
-An agent's "system prompt" is not one string. It is a composition of:
+에이전트의 "시스템 프롬프트"는 문자열 하나가 아닙니다. 다음의 조합입니다:
 
-- the creature's personality / role,
-- a list of available tools (names + descriptions),
-- how to actually call tools in this creature's chosen format,
-- any channel topology (in a terrarium),
-- a description of named outputs (so the LLM knows when to route to
-  Discord vs stdout),
-- tool-contributed guidance paragraphs (for tools that want to teach the
-  model how to use them well),
-- plugin-contributed sections (project rules, environment info, etc.),
-- optional full documentation for every tool (if in `static` skill
-  mode) — or none of it (if in `dynamic` mode),
-- a procedural-skill index and on-demand skill bodies.
+- 크리처의 성격 / 역할,
+- 사용할 수 있는 도구 목록(이름 + 설명),
+- 이 크리처가 선택한 형식으로 실제 도구를 호출하는 방법,
+- 채널 토폴로지(테라리움 안에 있을 때),
+- 이름 붙은 출력의 설명(LLM이 Discord와 stdout 중 어디로 라우팅할지 알 수 있게),
+- 도구가 제공하는 안내 문단(모델이 그 도구를 잘 쓰도록 가르치고 싶은 도구용),
+- 플러그인이 제공하는 섹션(프로젝트 규칙, 환경 정보 등),
+- `static` skill mode라면 모든 도구의 전체 문서, `dynamic` mode라면 그 없음,
+- procedural-skill 인덱스와 온디맨드 skill 본문.
 
-If you leave this to hand-written prompts, you ship bugs: stale tool
-lists, wrong call syntax, duplicated sections. The framework
-assembles the whole thing deterministically.
+이 일을 손으로 쓴 프롬프트에 맡기면 버그를 배포하게 됩니다. 오래된 도구
+목록, 잘못된 호출 문법, 중복 섹션 같은 것들입니다. 프레임워크는 전체를
+결정적으로 조립합니다.
 
-## Options considered
+## 검토한 선택지
 
-- **Hand-written prompts.** Fragile. Breaks whenever you add a tool.
-- **Always-full static prompts.** Complete but huge — tool docs alone
-  can be tens of kilotokens.
-- **Load-on-demand docs.** Ship names only; let the agent pull full
-  docs via the `info` framework command when needed.
-- **Procedural skills as full inline bodies.** Powerful but too expensive
-  when a creature discovers many local/user/project skills.
-- **Configurable.** Each creature picks the trade-off: `skill_mode:
-  dynamic` or `skill_mode: static`; procedural skills get a separate
-  byte-budgeted index.
+- **손으로 쓴 프롬프트.** 깨지기 쉽습니다. 도구를 추가할 때마다 망가집니다.
+- **항상 전체를 담는 static 프롬프트.** 완전하지만 큽니다. 도구 문서만으로도
+  수만 토큰이 될 수 있습니다.
+- **온디맨드 문서 로드.** 이름만 싣고, 필요할 때 에이전트가 `info`
+  프레임워크 명령으로 전체 문서를 가져오게 합니다.
+- **procedural skill을 전체 본문으로 inline.** 강력하지만, 크리처가
+  많은 local/user/project skill을 발견하면 너무 비쌉니다.
+- **설정 가능하게.** 각 크리처가 trade-off를 고릅니다: `skill_mode:
+  dynamic` 또는 `skill_mode: static`; procedural skill에는 별도의
+  byte-budgeted 인덱스가 있습니다.
 
-## What we actually do
+## 실제로 하는 일
 
-`prompt/aggregator.py:aggregate_system_prompt(...)` concatenates
-sections in this order:
+`prompt/aggregator.py:aggregate_system_prompt(...)`는 섹션을 다음 순서로
+이어 붙입니다:
 
-1. **Base prompt.** Rendered with Jinja2 (safe-undefined fallback);
-   contains the creature's personality and any project context files
-   declared under `prompt_context_files`.
+1. **Base prompt.** Jinja2로 렌더링됩니다(safe-undefined fallback).
+   크리처의 성격과 `prompt_context_files` 아래에 선언된 프로젝트 컨텍스트
+   파일을 담습니다.
 2. **Tool section.**
-   - `skill_mode: dynamic` → tool *index*: name + one-line description
-     per tool. Agent loads full docs on demand via the `info` framework command.
-   - `skill_mode: static` → full documentation for every tool inline.
-3. **Tool guidance section.** Deterministic aggregation of every tool's
-   `prompt_contribution()` output, ordered by bucket (`first`, `normal`,
-   `last`) and then alphabetically within each bucket.
-4. **Procedural-skill index.** A byte-budgeted `## Skills` section built
-   from discovered skills. Only enabled, model-invocable skills are listed.
-   Overflow skills remain reachable through `##skill <name>##` or
-   `##info <name>##`.
-5. **Channel topology section** (terrarium creatures only). Describes
-   "you listen on X, Y; you can send on Z; here is who sits on the
-   other side." Emitted by
-   `terrarium/config.py:build_channel_topology_prompt`.
-6. **Framework hints.** How to call tools in this creature's format
-   (bracket / XML / native), how to use the inline framework commands
-   (`read_job`, `info`, `jobs`, `wait`, and `skill` when present), and
-   what the output protocol looks like.
-7. **Named outputs section.** For each `named_outputs.<name>`, a short
-   description of when to route text there.
-8. **Prompt plugin sections.** Each registered prompt plugin (priority
-   sorted, low→high) contributes one section. Built-ins:
+   - `skill_mode: dynamic` → 도구 *인덱스*: 도구마다 이름 + 한 줄 설명.
+     에이전트는 `info` 프레임워크 명령으로 필요할 때 전체 문서를 로드합니다.
+   - `skill_mode: static` → 모든 도구의 전체 문서를 inline으로 넣습니다.
+3. **Tool guidance section.** 모든 도구의 `prompt_contribution()` 출력을
+   결정적으로 집계합니다. bucket(`first`, `normal`, `last`) 순서로,
+   각 bucket 안에서는 알파벳순으로 정렬합니다.
+4. **Procedural-skill index.** 발견된 skill에서 byte-budgeted `## Skills`
+   섹션을 만듭니다. 활성화되어 있고 모델이 호출할 수 있는 skill만 나열됩니다.
+   넘친 skill은 `##skill <name>##` 또는 `##info <name>##`로 여전히
+   명시 호출할 수 있습니다.
+5. **Channel topology section** (테라리움 크리처만). "너는 X, Y를 듣고,
+   Z로 보낼 수 있으며, 반대편에는 누가 있다"를 설명합니다.
+   `terrarium/config.py:build_channel_topology_prompt`가 생성합니다.
+6. **Framework hints.** 이 크리처의 형식(bracket / XML / native)에서 도구를
+   호출하는 방법, inline 프레임워크 명령(`read_job`, `info`, `jobs`,
+   `wait`, 그리고 존재할 때 `skill`)을 쓰는 방법, 출력 프로토콜의 모습을
+   설명합니다.
+7. **Named outputs section.** 각 `named_outputs.<name>`마다 언제 텍스트를
+   그곳으로 라우팅해야 하는지 짧게 설명합니다.
+8. **Prompt plugin sections.** 등록된 각 prompt plugin이 한 섹션을 제공합니다
+   (priority가 낮은 것에서 높은 것 순). 내장 플러그인:
    `ToolListPlugin`, `FrameworkHintsPlugin`, `EnvInfoPlugin`,
    `ProjectInstructionsPlugin`.
 
-Framework-hint prose itself is now overrideable. The aggregator merges
-package-level `framework_hints:` overrides from `kohaku.yaml` with any
-creature-level `framework_hint_overrides`, then resolves four canonical
-blocks: output model, dynamic execution model, static execution model,
-and native execution model.
+프레임워크 힌트 문구 자체도 이제 override할 수 있습니다. aggregator는
+`kohaku.yaml`의 package-level `framework_hints:` override와
+creature-level `framework_hint_overrides`를 병합한 뒤, 네 가지 canonical
+block인 output model, dynamic execution model, static execution model,
+native execution model을 해석합니다.
 
-MCP tools, when connected, are injected as an extra section under
-"Available MCP Tools" with per-server bullet lists.
+MCP 도구가 연결되어 있으면 "Available MCP Tools" 아래에 서버별 bullet
+list로 추가 섹션이 주입됩니다.
 
-## Invariants preserved
+## 보존되는 불변조건
 
-- **Deterministic.** Given the same config + registry + plugin set,
-  the prompt is byte-stable.
-- **Auto sections never duplicate hand-written ones.** If you put a
-  tool list in your `system.md`, the aggregator's tool list is still
-  added; the framework does not deduplicate by content.
-- **Skill mode is a knob, not a policy.** Nothing else in the system
-  changes based on `skill_mode` — it is exclusively a prompt-size
-  trade-off.
-- **Skill index is budgeted, not all-or-nothing.** Procedural skills
-  are indexed up to `skill_index_budget_bytes`; missing ones are still
-  callable explicitly.
-- **Tool guidance is cache-stable.** Bucket ordering plus alphabetical
-  sort keeps prompt prefixes stable for provider-side prompt caching.
-- **Plugin order is explicit.** Priority sorted. Same priority → stable
-  insertion order.
+- **결정적입니다.** 같은 config + registry + plugin set이 주어지면
+  프롬프트는 byte-stable입니다.
+- **자동 섹션은 손으로 쓴 섹션을 deduplicate하지 않습니다.** `system.md`에
+  도구 목록을 넣어도 aggregator의 도구 목록은 여전히 추가됩니다.
+  프레임워크는 내용 기준 deduplication을 하지 않습니다.
+- **Skill mode는 knob이지 policy가 아닙니다.** `skill_mode`에 따라
+  시스템의 다른 동작은 바뀌지 않습니다. 오직 prompt-size trade-off입니다.
+- **Skill index는 budgeted이지 all-or-nothing이 아닙니다.** Procedural
+  skill은 `skill_index_budget_bytes`까지 인덱싱되며, 빠진 skill도 명시적으로
+  호출할 수 있습니다.
+- **Tool guidance는 cache-stable입니다.** Bucket 순서와 알파벳 정렬이
+  provider-side prompt caching을 위해 프롬프트 prefix를 안정적으로 유지합니다.
+- **Plugin 순서는 명시적입니다.** Priority 순서입니다. 같은 priority라면
+  stable insertion order입니다.
 
-## Where it lives in the code
+## 코드에서의 위치
 
-- `src/kohakuterrarium/prompt/aggregator.py` — the composition function.
-- `src/kohakuterrarium/prompt/plugins.py` — built-in prompt plugins.
+- `src/kohakuterrarium/prompt/aggregator.py` — composition 함수.
+- `src/kohakuterrarium/prompt/plugins.py` — 내장 prompt plugin.
 - `src/kohakuterrarium/prompt/templates.py` — Jinja safe rendering.
 - `src/kohakuterrarium/terrarium/config.py` — channel topology block.
-- `src/kohakuterrarium/core/agent.py` — `_init_controller()` calls the
-  aggregator once on start.
+- `src/kohakuterrarium/core/agent.py` — 시작 시 `_init_controller()`가
+  aggregator를 한 번 호출합니다.
 
 ## See also
 
-- [Plugin](../modules/plugin.md) — writing prompt plugins.
-- [Tool](../modules/tool.md) — how tool documentation is registered.
-- [reference/configuration.md — skill_mode, tool_format, include_*](../../reference/configuration.md) — the knobs.
+- [Plugin](../modules/plugin.md) — prompt plugin 작성.
+- [Tool](../modules/tool.md) — 도구 문서가 등록되는 방식.
+- [reference/configuration.md — skill_mode, tool_format, include_*](../../reference/configuration.md) — 관련 knob.

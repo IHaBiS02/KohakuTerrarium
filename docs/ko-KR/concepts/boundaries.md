@@ -1,115 +1,98 @@
 ---
-title: Boundaries
-summary: The creature abstraction is a default, not a corset — where the framework bends, and when it doesn't fit at all.
+title: 경계
+summary: 크리처 추상화는 기본값이지 구속복이 아닙니다. 프레임워크가 휘어지는 지점과, 아예 맞지 않는 경우를 다룹니다.
 tags:
   - concepts
   - philosophy
 ---
 
-# Boundaries
+# 경계
 
-The creature abstraction is the default shape of an agent in
-KohakuTerrarium. It is *not* a law. This page collects the cases where
-ignoring the default is the right move — and the cases where the
-framework is not a good fit at all.
+크리처 추상화는 KohakuTerrarium에서 에이전트의 기본 형태입니다. 하지만
+그것이 *법*은 아닙니다. 이 페이지는 기본값을 무시하는 편이 맞는 경우와,
+프레임워크가 전혀 좋은 선택이 아닌 경우를 모아둡니다.
 
-## The abstraction is a default, not a corset
+## 추상화는 기본값이지 구속복이 아닙니다
 
-The six modules (Controller, Input, Trigger, Tool, Sub-agent, Output)
-appear together in most creatures, but each is independently optional:
+여섯 모듈(Controller, Input, Trigger, Tool, Sub-agent, Output)은 대부분의
+크리처에 함께 등장하지만, 각각은 독립적으로 선택 사항입니다:
 
-- **No input.** `input: { type: none }`. A cron creature, a
-  webhook-only receiver, a background monitor — none need a user
-  typing.
-- **No triggers.** A pure request/response chat creature works fine
-  without any ambient wake-ups.
-- **No tools.** A response-only specialist (summariser, formatter,
-  translator) can run without any. The LLM is still powerful on its
-  own.
-- **No sub-agents.** Short-task creatures that never delegate are
-  normal.
-- **No output.** Side-effect-only creatures exist. A creature whose
-  only job is to write to an external database does not need a sink.
-- **No memory / compaction / session.** `--no-session` and
-  `compact.enabled: false` cover the case.
+- **입력이 없음.** `input: { type: none }`. cron 크리처, webhook 전용
+  수신기, 백그라운드 모니터에는 사용자가 타이핑할 필요가 없습니다.
+- **트리거가 없음.** 순수 요청/응답 채팅 크리처는 주변 wake-up 없이도
+  잘 동작합니다.
+- **도구가 없음.** 응답 전용 전문가(요약기, 포매터, 번역기)는 도구 없이도
+  실행할 수 있습니다. LLM 자체로도 여전히 강력합니다.
+- **서브에이전트가 없음.** 절대 위임하지 않는 짧은 작업용 크리처도 정상입니다.
+- **출력이 없음.** 부수 효과만 내는 크리처도 존재합니다. 외부 데이터베이스에
+  쓰는 것만이 임무인 크리처에는 sink가 필요하지 않습니다.
+- **메모리 / 컴팩션 / 세션이 없음.** `--no-session`과
+  `compact.enabled: false`가 이 경우를 다룹니다.
 
-The framework does not privilege the full six-module shape. It just
-makes it cheap when you want it.
+프레임워크는 여섯 모듈을 모두 갖춘 형태를 특권화하지 않습니다. 다만
+그 형태가 필요할 때 저렴하게 만들 뿐입니다.
 
-## The framework bends its own abstractions
+## 프레임워크는 자기 추상화도 휘게 합니다
 
-This is not a leak, it is the point.
+이것은 누수가 아니라 의도입니다.
 
-**Case: channels.** A channel did not appear in the chat-bot → agent
-derivation. It is a communication substrate introduced for multi-
-agent, and the simplest implementation is "a tool writes a message;
-a trigger fires when one arrives." That mixes two modules for the
-sake of one concept. It is also the natural way to do it, and
-pretending otherwise would introduce a new primitive that buys
-nothing.
+**사례: 채널.** 채널은 chat-bot → agent 도출 과정에는 나오지 않았습니다.
+멀티 에이전트를 위해 도입된 통신 기반이며, 가장 단순한 구현은
+"도구가 메시지를 쓰고, 메시지가 도착하면 트리거가 발화한다"입니다.
+하나의 개념을 위해 두 모듈을 섞는 셈입니다. 동시에 그것이 자연스러운
+방법이기도 합니다. 그렇지 않은 척하면 아무것도 사지 못하는 새 primitive만
+도입하게 됩니다.
 
-**Case: the privileged user-facing node.** A `root:` node is "a
-creature with a specific toolset and a specific listening wiring."
-Structurally it is not different from any other creature; what
-matters is the privilege flag plus the standard report-to-root /
-listen-all wiring the engine applies. We call it out as a distinct
-role because the distinction is useful, not because the framework
-enforces it.
+**사례: 특권을 가진 사용자-facing 노드.** `root:` 노드는 "특정 도구 세트와
+특정 listening wiring을 가진 크리처"입니다. 구조적으로 다른 크리처와
+다르지 않습니다. 중요한 것은 privilege flag와 엔진이 적용하는 표준
+report-to-root / listen-all wiring입니다. 이를 별도 역할로 부르는 이유는
+그 구분이 유용하기 때문이지, 프레임워크가 별도 타입으로 강제하기 때문이
+아닙니다.
 
-The framework's abstractions are tools for thinking, not walls.
+프레임워크의 추상화는 생각을 위한 도구이지 벽이 아닙니다.
 
-## When KohakuTerrarium fits
+## KohakuTerrarium이 잘 맞는 경우
 
-- Your requirements for an agent system are **unstable or evolving**.
-  You don't yet know what tools, triggers, or prompts will survive
-  the next round. A framework pays off when the thing you are
-  building will change shape.
-- You want to **try a new agent design** — a novel combination of
-  tools, triggers, or sub-agent shapes — without rebuilding the
-  substrate.
-- You want **OOTB creatures you can customise**. `kt-biome` gives
-  a starting point; inherit from it, swap a few modules, done.
-- You want to **embed agent behaviour inside existing Python code**
-  without running a separate service.
-- You want a **framework in which to share reusable pieces** (a
-  package containing creatures, plugins, tools, and presets) between
-  teams or across projects.
+- 에이전트 시스템의 요구사항이 **불안정하거나 계속 진화**합니다.
+  다음 라운드에서 어떤 도구, 트리거, 프롬프트가 살아남을지 아직 모릅니다.
+  만들고 있는 것이 형태를 바꿀 예정이라면 프레임워크가 값을 합니다.
+- 기반을 다시 만들지 않고 **새로운 에이전트 설계**를 시험하고 싶습니다.
+  도구, 트리거, 서브에이전트 형태의 새로운 조합 같은 것들입니다.
+- **커스터마이즈 가능한 OOTB 크리처**를 원합니다. `kt-biome`이 출발점을
+  제공합니다. 상속하고, 모듈 몇 개를 바꾸면 됩니다.
+- 별도 서비스를 띄우지 않고 **기존 Python 코드 안에 에이전트 동작을
+  임베드**하고 싶습니다.
+- 팀 사이 또는 프로젝트 사이에서 재사용 가능한 조각(크리처, 플러그인,
+  도구, preset을 담은 패키지)을 공유할 수 있는 **프레임워크**를 원합니다.
 
-## When it does not fit
+## 맞지 않는 경우
 
-- You are **happy with an existing agent product** and your
-  requirements are **stable**. If Claude Code, OpenClaw, or a
-  pre-built internal tool already does what you need and you do not
-  expect your needs to shift, switching costs you without paying you
-  back.
-- Your **mental model does not match the framework's.** If you think
-  about agents in a way that does not map onto
-  controller/tools/triggers/sub-agents/channels, forcing the fit
-  makes things worse, not better. Use something else — or write a
-  different framework.
-- Your workload needs **ultra-low latency** — sub-50 ms per-operation
-  matters to you. KohakuTerrarium is optimised for correctness and
-  flexibility; the asyncio overhead, the event queue, the output
-  router, the session persistence all cost a little. Usually fine;
-  sometimes not.
-- You just **don't want to use it.** That is a valid reason. A
-  framework has no business being in a codebase whose maintainers
-  resent it.
+- 이미 있는 에이전트 제품에 **만족**하고 요구사항이 **안정적**입니다.
+  Claude Code, OpenClaw, 또는 미리 만들어진 내부 도구가 이미 필요한 일을
+  해내고, 요구가 바뀔 가능성도 낮다면 전환 비용만 들고 보상은 없습니다.
+- 여러분의 **사고 모델이 프레임워크와 맞지 않습니다.** 에이전트를
+  controller/tools/triggers/sub-agents/channels로 매핑되지 않는 방식으로
+  생각한다면, 억지로 맞추는 것은 더 나쁘게 만듭니다. 다른 것을 쓰거나,
+  다른 프레임워크를 쓰세요.
+- 워크로드에 **초저지연**이 필요합니다. 작업 하나당 sub-50 ms가 중요하다면
+  그렇습니다. KohakuTerrarium은 정확성과 유연성에 최적화되어 있습니다.
+  asyncio overhead, event queue, output router, session persistence는 모두
+  조금씩 비용이 듭니다. 보통은 괜찮지만, 언제나 그런 것은 아닙니다.
+- 그냥 **쓰고 싶지 않습니다.** 그것도 타당한 이유입니다. 유지보수자가
+  싫어하는 프레임워크가 코드베이스에 들어갈 이유는 없습니다.
 
-## Treat this page as permission
+## 이 페이지를 허가로 받아들이세요
 
-The opening question of concept docs is "what is this?" The closing
-question is "is this for me?" If any of the *does-not-fit* cases
-describe you, the right move is to use something else (or nothing)
-and it is not a failure of the framework. If some mix of the *fits*
-cases describes you, the rest of the docs are for you.
+개념 문서의 첫 질문은 "이것은 무엇인가?"입니다. 마지막 질문은
+"이것은 나를 위한 것인가?"입니다. *맞지 않는* 경우 중 하나가 여러분을
+설명한다면, 올바른 선택은 다른 것을 쓰거나 아무것도 쓰지 않는 것입니다.
+그것은 프레임워크의 실패가 아닙니다. *잘 맞는* 경우들이 어느 정도
+섞여 있다면, 나머지 문서는 여러분을 위한 것입니다.
 
 ## See also
 
-- [Why KohakuTerrarium](foundations/why-kohakuterrarium.md) — the framing that motivates
-  the framework.
-- [What is an agent](foundations/what-is-an-agent.md) — the canonical
-  derivation this page lets you deviate from.
-- [Patterns](patterns.md) — ways to combine modules that break the
-  "one module = one purpose" intuition on purpose.
-- [ROADMAP](../../ROADMAP.md) — where the rough parts are going.
+- [Why KohakuTerrarium](foundations/why-kohakuterrarium.md) — 프레임워크에 동기를 부여하는 framing입니다.
+- [What is an agent](foundations/what-is-an-agent.md) — 이 페이지가 벗어날 수 있게 해주는 canonical 도출입니다.
+- [Patterns](patterns.md) — "모듈 하나 = 목적 하나"라는 직관을 의도적으로 깨는 조합 방식입니다.
+- [ROADMAP](../../ROADMAP.md) — 거친 부분들이 어디로 향하는지입니다.

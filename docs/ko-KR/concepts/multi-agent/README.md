@@ -1,19 +1,17 @@
 ---
-title: Multi-agent
-summary: Two axes — vertical (sub-agents) and horizontal (terrarium + channels + output wiring) — and when to pick which.
+title: 멀티 에이전트
+summary: 두 축 — 수직(서브에이전트)과 수평(테라리움 + 채널 + 출력 와이어링) — 그리고 언제 어느 쪽을 택할지.
 tags:
   - concepts
   - multi-agent
   - overview
 ---
 
-# Multi-agent
+# 멀티 에이전트
 
-There are two distinct axes of multi-agent in KohakuTerrarium, and
-they solve different problems. Know which one you actually need
-before you reach for a terrarium.
+KohakuTerrarium에는 서로 다른 두 멀티 에이전트 축이 있으며, 각각 다른 문제를 풉니다. 테라리움에 손을 뻗기 전에 실제로 필요한 것이 어느 쪽인지 알아 두세요.
 
-## Vertical (monolithic)
+## 수직(모놀리식)
 
 ```
       Main creature
@@ -22,19 +20,14 @@ before you reach for a terrarium.
     (plan)(impl)(review)
 ```
 
-A single main creature dispatches sub-agents. Each sub-agent has its
-own context and its own prompt. Result: one conversation the user
-sees, many specialist conversations the parent hides.
+단일 메인 크리처(creature)가 서브에이전트들을 디스패치합니다. 각 서브에이전트는 자체 컨텍스트와 자체 프롬프트를 가집니다. 결과적으로, 사용자가 보는 대화는 하나이고, 부모가 감춰 둔 전문가 대화는 여럿입니다.
 
-This is what Claude Code, OpenClaw, Oh-My-Opencode, and most modern
-coding agents do.
+이것이 Claude Code, OpenClaw, Oh-My-Opencode, 그리고 대부분의 현대 코딩 에이전트가 하는 방식입니다.
 
-- **When to use:** you have a task that naturally decomposes into
-  phases, and you want to isolate context.
-- **What KT gives you:** sub-agents are native. Configure them in
-  `subagents[]`, call them by name. See [sub-agent](../modules/sub-agent.md).
+- **언제 쓰나:** 작업이 자연스럽게 여러 단계로 분해되고, 컨텍스트를 격리하고 싶을 때.
+- **KT가 제공하는 것:** 서브에이전트는 네이티브입니다. `subagents[]`에서 설정하고 이름으로 호출하세요. [서브에이전트](../modules/sub-agent.md)를 참고하세요.
 
-## Horizontal (modular)
+## 수평(모듈식)
 
 ```
    +-- creature_a -------+      +-- creature_b -------+
@@ -43,65 +36,34 @@ coding agents do.
               shared channels + runtime
 ```
 
-Several independent specialist creatures running side-by-side, each
-with its own design. They talk through channels.
+각자 자체 설계를 갖춘 여러 독립 전문가 크리처가 나란히 실행됩니다. 이들은 채널을 통해 대화합니다.
 
-This is what CrewAI, AutoGen, and MetaGPT target.
+이것이 CrewAI, AutoGen, MetaGPT가 겨냥하는 방식입니다.
 
-- **When to use:** the task fits an explicit multi-role workflow, and
-  the roles are genuinely different agents (different prompts, tools,
-  models), not just different sub-tasks of one agent.
-- **What KT gives you:** [terrariums](terrarium.md). A terrarium is
-  the runtime engine that hosts creatures, owns the channel graph,
-  and handles topology + session bookkeeping when the graph changes.
-  It runs no LLM of its own — the reasoning lives in the creatures
-  inside it.
+- **언제 쓰나:** 작업이 명시적인 멀티 역할 워크플로에 들어맞고, 역할들이 한 에이전트의 서로 다른 하위 작업이 아니라 진짜로 서로 다른 에이전트(서로 다른 프롬프트, 도구, 모델)일 때.
+- **KT가 제공하는 것:** [테라리움](terrarium.md). 테라리움은 크리처를 호스팅하고, 채널 그래프를 소유하며, 그래프가 변할 때 토폴로지 + 세션 관리를 담당하는 런타임 엔진입니다. 자체 LLM은 실행하지 않습니다 — 추론은 그 안의 크리처에 있습니다.
 
-## Rule of thumb
+## 경험칙
 
-**Start with vertical.** Most "I need multi-agent" instincts are
-actually "I need context isolation" or "I need a specialist prompt,"
-both of which are solved by sub-agents.
+**수직부터 시작하세요.** "멀티 에이전트가 필요해"라는 대부분의 직감은 사실 "컨텍스트 격리가 필요해"거나 "전문가 프롬프트가 필요해"이며, 둘 다 서브에이전트로 해결됩니다.
 
-Reach for a terrarium when you genuinely want *different creatures*
-cooperating, and when the workflow is stable enough to be expressed as
-a topology.
+진짜로 *서로 다른 크리처*가 협력하기를 원하고, 워크플로가 토폴로지로 표현될 만큼 안정적일 때 테라리움에 손을 뻗으세요.
 
-## Position, honestly
+## 솔직한 입장
 
-We treat terrarium as a **proposed architecture** for horizontal
-multi-agent. The pieces work together today: channels for optional /
-conditional traffic, **output wiring** for deterministic pipeline
-edges (a framework-level config that auto-delivers a creature's
-turn-end text into a target's event queue — no `send_message` needed),
-plus hot-plug, observation, and lifecycle pings to root. kt-biome's
-`auto_research`, `deep_research`, `swe_team`, and `pair_programming`
-terrariums exercise these end-to-end.
+우리는 테라리움을 수평 멀티 에이전트를 위한 **제안된 아키텍처(proposed architecture)** 로 다룹니다. 구성 요소들은 오늘날 함께 동작합니다. 선택적/조건부 트래픽을 위한 채널, 결정적 파이프라인 엣지를 위한 **출력 와이어링(output wiring)**(크리처의 턴 종료 텍스트를 대상의 이벤트 큐로 자동 전달하는 프레임워크 수준 설정 — `send_message`가 필요 없음), 그리고 핫플러그, 관찰, root로의 수명 주기 핑이 그것입니다. kt-biome의 `auto_research`, `deep_research`, `swe_team`, `pair_programming` 테라리움이 이를 처음부터 끝까지 실행해 봅니다.
 
-What we're still learning is the idiom — when to prefer wiring vs.
-channels, how to express conditional branches without hand-rolled
-channel plumbing, how to surface wiring activity in the UI on par
-with channel traffic. Those open questions live in the
-[ROADMAP](../../../ROADMAP.md).
+우리가 아직 배워 가는 중인 것은 관용적 표현(idiom)입니다 — 언제 와이어링 대 채널을 선호할지, 손수 짠 채널 배관 없이 조건부 분기를 어떻게 표현할지, 채널 트래픽에 견줄 만큼 와이어링 활동을 UI에 어떻게 드러낼지. 이런 열린 질문들은 [ROADMAP](../../../ROADMAP.md)에 있습니다.
 
-Use terrarium where you genuinely want different creatures
-cooperating. Use sub-agents when the task decomposes naturally inside
-one creature — vertical stays simpler for most "I need context
-isolation" instincts. The framework doesn't pick between them.
+진짜로 서로 다른 크리처가 협력하기를 원하는 곳에 테라리움을 쓰세요. 작업이 한 크리처 안에서 자연스럽게 분해될 때는 서브에이전트를 쓰세요 — 대부분의 "컨텍스트 격리가 필요해" 직감에는 수직이 더 간단합니다. 프레임워크는 둘 사이를 대신 골라 주지 않습니다.
 
-## What's in this section
+## 이 섹션의 내용
 
-- [Terrarium](terrarium.md) — the runtime engine for horizontal
-  multi-creature graphs.
-- [Privileged node](privileged-node.md) — the per-graph creature
-  that carries the group tools; the `root:` recipe keyword promotes
-  one to privileged.
-- [Dynamic graph](dynamic-graph.md) — auto-merge / auto-split, the
-  in-graph "graph editor", and how the recipe stays the source of
-  truth on resume.
+- [테라리움](terrarium.md) — 수평 멀티 크리처 그래프를 위한 런타임 엔진.
+- [특권 노드](privileged-node.md) — group 도구를 지니는 그래프별 크리처. `root:` 레시피 키워드가 한 노드를 특권으로 승격합니다.
+- [동적 그래프](dynamic-graph.md) — 자동 병합/자동 분할, 그래프 내 "그래프 에디터", 그리고 재개 시 레시피가 어떻게 진실의 원천으로 남는지.
 
-## See also
+## 함께 보기
 
-- [Sub-agent](../modules/sub-agent.md) — the vertical primitive.
-- [Channel](../modules/channel.md) — the substrate both terrariums and
-  some sub-agent patterns rely on.
+- [서브에이전트](../modules/sub-agent.md) — 수직 프리미티브.
+- [채널](../modules/channel.md) — 테라리움과 일부 서브에이전트 패턴이 의존하는 기반.

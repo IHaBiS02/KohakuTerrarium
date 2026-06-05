@@ -1,119 +1,119 @@
 ---
-title: Concepts
-summary: Mental models for creatures, terrariums, channels, triggers, plugins, and the compose algebra.
+title: 개념
+summary: 크리처, 테라리움, 채널, 트리거, 플러그인, 그리고 컴포지션 대수를 위한 멘탈 모델.
 tags:
   - concepts
   - overview
 ---
 
-# Concepts
+# 개념
 
-Concept docs teach mental models. They are not a reference — field names,
-signatures, and commands live in [reference/](../reference/README.md).
-They are not a guide — task-by-task instructions live in
-[guides/](../guides/README.md). They exist to make the rest of the
-docs *feel obvious* by the time you touch them.
+개념 문서는 멘탈 모델을 가르칩니다. 레퍼런스가 아닙니다 — 필드 이름,
+시그니처, 명령은 [reference/](../reference/README.md)에 있습니다.
+가이드도 아닙니다 — 작업별 지침은
+[guides/](../guides/README.md)에 있습니다. 개념 문서가 존재하는 이유는,
+나머지 문서를 마주할 즈음 그 내용이 *당연하게 느껴지도록* 만들기 위해서입니다.
 
-If a concept doc ever reads like "here is a list of classes," something
-has gone wrong. Tell us in an issue.
+만약 어떤 개념 문서가 "여기 클래스 목록이 있습니다"처럼 읽힌다면, 무언가
+잘못된 것입니다. 이슈로 알려 주세요.
 
-## Reading paths
+## 읽기 경로
 
-You do not have to read these in order. Pick the path that matches why
-you are here.
+순서대로 읽을 필요는 없습니다. 지금 이 문서를 찾은 이유에 맞는 경로를
+고르세요.
 
-### Evaluator (20 minutes)
+### 평가자 (20분)
 
-You want to know what this framework is and whether it's for you.
+이 프레임워크가 무엇이고, 자신에게 맞는지 알고 싶은 독자.
 
-1. [Why KohakuTerrarium](foundations/why-kohakuterrarium.md)
-2. [What is an agent](foundations/what-is-an-agent.md)
-3. [Composing an agent](foundations/composing-an-agent.md)
-4. [Boundaries](boundaries.md)
+1. [왜 KohakuTerrarium인가](foundations/why-kohakuterrarium.md)
+2. [에이전트란 무엇인가](foundations/what-is-an-agent.md)
+3. [에이전트 구성하기](foundations/composing-an-agent.md)
+4. [경계](boundaries.md)
 
-### Builder (1 hour)
+### 빌더 (1시간)
 
-You want to build a creature that is not in `kt-biome`.
+`kt-biome`에 없는 크리처를 직접 만들고 싶은 독자.
 
-1. Evaluator path above
-2. [Modules overview](modules/README.md) → read each module doc as needed
-3. [Agent as a Python object](python-native/agent-as-python-object.md)
-4. [Patterns](patterns.md)
-5. [Composition algebra](python-native/composition-algebra.md) *(if you want to glue agents together programmatically)*
+1. 위의 평가자 경로
+2. [모듈 개요](modules/README.md) → 필요에 따라 각 모듈 문서를 읽기
+3. [Python 객체로서의 에이전트](python-native/agent-as-python-object.md)
+4. [패턴](patterns.md)
+5. [컴포지션 대수](python-native/composition-algebra.md) *(에이전트를 프로그래밍 방식으로 엮고 싶을 때)*
 
-### Multi-agent user
+### 멀티 에이전트 사용자
 
-You want to run a team of creatures.
+크리처 팀을 운영하고 싶은 독자.
 
-1. Start from the builder path.
-2. [Multi-agent overview](multi-agent/README.md)
-3. [Terrarium](multi-agent/terrarium.md)
-4. [Privileged node](multi-agent/privileged-node.md)
-5. [Dynamic graph](multi-agent/dynamic-graph.md) *(when the team
-   shape changes at runtime)*
-6. [Channel](modules/channel.md) *(the primitive they rely on)*
+1. 빌더 경로에서 시작하세요.
+2. [멀티 에이전트 개요](multi-agent/README.md)
+3. [테라리움](multi-agent/terrarium.md)
+4. [특권 노드](multi-agent/privileged-node.md)
+5. [동적 그래프](multi-agent/dynamic-graph.md) *(런타임에 팀
+   형태가 바뀔 때)*
+6. [채널](modules/channel.md) *(이들이 의존하는 프리미티브)*
 
-### Embedding / dashboard builder
+### 임베딩 / 대시보드 빌더
 
-You want to host KohakuTerrarium from your own Python process, service,
-or UI.
+자신의 Python 프로세스, 서비스, 혹은 UI에서 KohakuTerrarium을 호스팅하고
+싶은 독자.
 
-1. [Terrarium](multi-agent/terrarium.md) — the runtime engine and graph model.
-2. [Studio](studio.md) — the management layer above the engine.
-3. [Agent as a Python object](python-native/agent-as-python-object.md) — the lower-level creature internals.
-4. [Session and environment](modules/session-and-environment.md) — private creature state vs graph-shared state.
+1. [테라리움](multi-agent/terrarium.md) — 런타임 엔진과 그래프 모델.
+2. [Studio](studio.md) — 엔진 위의 관리 계층.
+3. [Python 객체로서의 에이전트](python-native/agent-as-python-object.md) — 더 저수준의 크리처 내부 구조.
+4. [세션과 환경](modules/session-and-environment.md) — 크리처 비공개 상태 대 그래프 공유 상태.
 
-### Multi-machine deployment
+### 멀티 머신 배포
 
-You want creatures running on a different box than the dashboard
-(GPU server, sandbox VM, cloud node).
+대시보드와는 다른 머신(GPU 서버, 샌드박스 VM, 클라우드 노드)에서 크리처를
+실행하고 싶은 독자.
 
-1. [Terrarium](multi-agent/terrarium.md) — the engine the Lab wraps.
-2. [Studio](studio.md) — the management surface the Lab keeps
-   identical between standalone and multi-node.
-3. [Laboratory](laboratory.md) — wire protocol, session sync,
-   resume, identity model.
-4. Operator playbook: [guides/laboratory.md](../guides/laboratory.md).
+1. [테라리움](multi-agent/terrarium.md) — Lab이 감싸는 엔진.
+2. [Studio](studio.md) — Lab이 단독 실행과 멀티 노드에서
+   동일하게 유지하는 관리 표면.
+3. [Laboratory](laboratory.md) — 와이어 프로토콜, 세션 동기화,
+   재개, 아이덴티티 모델.
+4. 운영자 플레이북: [guides/laboratory.md](../guides/laboratory.md).
 
-### Contributor / deep read
+### 기여자 / 깊이 읽기
 
-You want to change the framework itself.
+프레임워크 자체를 바꾸고 싶은 독자.
 
-1. Everything in foundations.
-2. Every module doc.
-3. Every impl-note in [impl-notes/](impl-notes/README.md).
-4. Then [`dev/internals.md`](../dev/internals.md) in the dev section.
+1. foundations의 모든 내용.
+2. 모든 모듈 문서.
+3. [impl-notes/](impl-notes/README.md)의 모든 구현 노트.
+4. 그다음 dev 섹션의 [`dev/internals.md`](../dev/internals.md).
 
-## Structure
+## 구조
 
 ```
 concepts/
-├── foundations/         Why this exists; what an agent is; how one is composed.
-├── modules/             One doc per module of a creature.
-├── python-native/       Agents as Python values; composition algebra.
-├── multi-agent/         Terrarium engine + privileged nodes + dynamic graph.
-├── studio.md            The management layer above Terrarium.
-├── laboratory.md        The network layer that spans multiple machines.
-├── impl-notes/          Specific implementation choices worth teaching.
-├── patterns.md          What emerges from combining modules.
-├── boundaries.md        The abstraction is a default, not a law.
-└── glossary.md          Plain-English one-paragraph definitions.
+├── foundations/         이것이 왜 존재하는가; 에이전트란 무엇인가; 어떻게 구성하는가.
+├── modules/             크리처의 모듈별 문서 하나씩.
+├── python-native/       Python 값으로서의 에이전트; 컴포지션 대수.
+├── multi-agent/         테라리움 엔진 + 특권 노드 + 동적 그래프.
+├── studio.md            테라리움 위의 관리 계층.
+├── laboratory.md        여러 머신에 걸치는 네트워크 계층.
+├── impl-notes/          가르칠 가치가 있는 구체적 구현 선택들.
+├── patterns.md          모듈을 조합할 때 떠오르는 것들.
+├── boundaries.md        추상은 법이 아니라 기본값이다.
+└── glossary.md          쉬운 한 문단짜리 정의.
 ```
 
-If a term stops you mid-read, the [glossary](glossary.md) is the
-fastest lookup.
+읽다가 어떤 용어에서 막힌다면, [용어집](glossary.md)이 가장 빠른
+조회처입니다.
 
-## Promises the concept docs try to keep
+## 개념 문서가 지키려는 약속
 
-- **Derivations, not lists.** Every module earns its seat.
-- **No module is mandatory.** Each doc closes with *don't be bounded*.
-- **Honest about rough parts.** Where the framework is experimental,
-  docs say so and link the [ROADMAP](../../ROADMAP.md).
-- **Teaching, not cataloguing.** For the catalogue, see
-  [reference/](../reference/README.md).
+- **목록이 아니라 도출.** 모든 모듈은 제 자리를 스스로 증명합니다.
+- **필수인 모듈은 없습니다.** 각 문서는 *경계에 갇히지 말 것*으로 마무리됩니다.
+- **거친 부분에 정직.** 프레임워크가 실험적인 곳에서는,
+  문서가 그렇다고 밝히고 [ROADMAP](../../ROADMAP.md)을 링크합니다.
+- **나열이 아니라 가르침.** 카탈로그를 원한다면
+  [reference/](../reference/README.md)를 보세요.
 
-## See also
+## 함께 보기
 
-- [Guides](../guides/README.md) — task-oriented how-tos.
-- [Reference](../reference/README.md) — exhaustive lookup for commands, APIs, fields.
-- [Development](../dev/README.md) — contributor-facing internals.
+- [가이드](../guides/README.md) — 작업 중심의 방법 안내.
+- [레퍼런스](../reference/README.md) — 명령, API, 필드에 대한 빠짐없는 조회.
+- [개발](../dev/README.md) — 기여자를 위한 내부 구조.

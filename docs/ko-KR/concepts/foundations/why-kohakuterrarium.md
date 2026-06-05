@@ -1,100 +1,95 @@
 ---
-title: Why KohakuTerrarium
-summary: The observation that every agent product re-implements the same substrate — and the framework-shaped response.
+title: 왜 KohakuTerrarium인가
+summary: 모든 에이전트 제품이 같은 기반을 다시 구현한다는 관찰, 그리고 프레임워크라는 형태의 응답입니다.
 tags:
   - concepts
   - foundations
   - philosophy
 ---
 
-# Why KohakuTerrarium exists
+# KohakuTerrarium이 존재하는 이유
 
-## An observation you have probably made
+## 아마 이미 했을 법한 관찰
 
-In the last two years a remarkable number of agent products shipped:
-Claude Code, Codex, OpenClaw, Gemini CLI, Hermes Agent, OpenCode, and
-many more. All of them are genuinely different: different tool
-surfaces, different controller loops, different memory strategies,
-different multi-agent ideas.
+지난 2년 동안 놀라울 만큼 많은 에이전트 제품이 나왔습니다:
+Claude Code, Codex, OpenClaw, Gemini CLI, Hermes Agent, OpenCode,
+그리고 더 많은 제품들입니다. 이들은 모두 실제로 다릅니다. 도구 표면도,
+컨트롤러 루프도, 메모리 전략도, 멀티 에이전트 아이디어도 다릅니다.
 
-And all of them re-implement the same substrate from scratch:
+그런데 이들 모두는 같은 기반(substrate)을 처음부터 다시 구현합니다:
 
-- a controller that streams from an LLM and parses tool calls
-- a tool registry and dispatch layer
-- a trigger system for `/loop`, background work, idle checks
-- a sub-agent mechanism for context isolation
-- input and output plumbing for one or more surfaces
-- sessions, persistence, resume
-- some form of multi-agent wiring
+- LLM에서 스트리밍하고 도구 호출을 파싱하는 컨트롤러
+- 도구 레지스트리와 디스패치 계층
+- `/loop`, 백그라운드 작업, idle check를 위한 트리거 시스템
+- 컨텍스트 격리를 위한 서브에이전트 메커니즘
+- 하나 이상의 표면을 위한 입력/출력 배관
+- 세션, 영속성, 재개
+- 어떤 형태의 멀티 에이전트 와이어링
 
-Every team who wants to try a new agent shape ends up building this
-again. That is a lot of code being rewritten just to get to the
-actually-interesting part: *the new design*.
+새로운 에이전트 형태를 실험하려는 모든 팀은 결국 이것을 다시 만듭니다.
+정말 흥미로운 부분, 즉 *새로운 설계*에 도달하기 위해 너무 많은 코드가
+반복해서 작성됩니다.
 
-## The usual escape, and why it fails
+## 흔한 탈출구, 그리고 왜 실패하는가
 
-The conventional response is "make one agent so general it handles
-every case." This runs into a cliff: the more shapes you cover, the
-more special cases you add, and the more brittle the general agent
-becomes. A year later somebody has a new idea, the general agent does
-not fit it, and they start over.
+전통적인 응답은 "모든 경우를 처리할 만큼 범용적인 에이전트 하나를 만들자"입니다.
+하지만 이 길은 절벽에 부딪힙니다. 더 많은 형태를 포괄할수록 더 많은
+특수 사례가 추가되고, 범용 에이전트는 점점 더 깨지기 쉬워집니다.
+1년 뒤 누군가 새로운 아이디어를 떠올리면 그 범용 에이전트에는 맞지 않고,
+다시 처음부터 시작합니다.
 
-Chasing general by building a single product is a failed optimisation.
+단일 제품을 만들어 범용성을 쫓는 것은 실패한 최적화입니다.
 
-## The actual move
+## 실제로 해야 할 일
 
-Make **building a purpose-built agent cheap**.
+**목적에 맞춘 에이전트를 싸게 만들 수 있게 하십시오.**
 
-If every new agent shape only costs a config file, a few custom
-modules, and a clear mental model, the field stops re-inventing the
-wheel. The substrate — the parts that every agent needs and that are
-almost identical across them — stays in one place. The genuinely new
-part is what you write.
+새로운 에이전트 형태를 만들 때 비용이 설정 파일 하나, 몇 개의 커스텀
+모듈, 명확한 사고 모델 정도라면, 이 분야는 더 이상 바퀴를 다시 발명하지
+않게 됩니다. 모든 에이전트가 필요로 하고 거의 동일하게 생긴 부분인
+기반은 한곳에 남습니다. 진짜로 새로운 부분만 여러분이 작성합니다.
 
-That substrate is what KohakuTerrarium is. A **framework for agents**,
-not another agent.
+그 기반이 바로 KohakuTerrarium입니다. 또 하나의 에이전트가 아니라,
+**에이전트를 위한 프레임워크**입니다.
 
-## What "substrate" means here
+## 여기서 "기반"이 뜻하는 것
 
-A concrete list, for calibration:
+감각을 맞추기 위한 구체적인 목록입니다:
 
-- A uniform event model. User input, timer fires, tool completion,
-  channel messages — all the same envelope.
-- The six-module creature abstraction. See
-  [what-is-an-agent](what-is-an-agent.md).
-- A session layer that is both runtime persistence and a searchable
-  knowledge base.
-- A multi-agent runtime engine (terrarium) that hosts creatures,
-  owns the channel graph and topology bookkeeping, and runs no LLM
-  of its own.
-- A management framework (studio) that handles catalog, identity,
-  session lifecycle, persistence, and editors so every UI / CLI / API
-  shares one implementation.
-- Python-native composition: every module is a Python class, every
-  agent is an async Python value.
-- Out-of-the-box runtime surfaces (CLI, TUI, HTTP, WebSocket, desktop,
-  daemon) so you do not write transport code.
+- 균일한 이벤트 모델. 사용자 입력, 타이머 발화, 도구 완료, 채널 메시지 —
+  모두 같은 envelope입니다.
+- 여섯 모듈로 이루어진 크리처 추상화.
+  [what-is-an-agent](what-is-an-agent.md)를 보세요.
+- 런타임 영속성이면서 검색 가능한 지식 기반이기도 한 세션 계층.
+- 크리처를 호스팅하고, 채널 그래프와 토폴로지 bookkeeping을 소유하며,
+  자체 LLM은 실행하지 않는 멀티 에이전트 런타임 엔진(테라리움).
+- 카탈로그, 아이덴티티, 세션 수명 주기, 영속성, 에디터를 처리해서
+  모든 UI / CLI / API가 하나의 구현을 공유하게 하는 관리 프레임워크(studio).
+- Python-native 조합: 모든 모듈은 Python 클래스이고, 모든 에이전트는
+  async Python 값입니다.
+- 전송 코드를 새로 쓰지 않아도 되는 즉시 사용 가능한 런타임 표면
+  (CLI, TUI, HTTP, WebSocket, desktop, daemon).
 
-These are the parts you do not want to rebuild when you want to try a
-new agent design.
+새로운 에이전트 설계를 실험하고 싶을 때 다시 만들고 싶지 않은 부분들이
+바로 이것들입니다.
 
-## What KohakuTerrarium is not
+## KohakuTerrarium이 아닌 것
 
-- **Not an agent product.** You do not "run KohakuTerrarium." You run a
-  creature built with it. If you want out-of-the-box creatures to try,
-  the [`kt-biome`](https://github.com/Kohaku-Lab/kt-biome) pack
-  is the showcase.
-- **Not a workflow engine.** Nothing here assumes your agent follows a
-  fixed sequence of steps.
-- **Not a general-purpose LLM wrapper.** It does not try to be.
+- **에이전트 제품이 아닙니다.** 여러분은 "KohakuTerrarium을 실행"하지
+  않습니다. 그것으로 만든 크리처를 실행합니다. 바로 시험해 볼 수 있는
+  OOTB 크리처가 필요하다면 쇼케이스인
+  [`kt-biome`](https://github.com/Kohaku-Lab/kt-biome) 팩을 사용하세요.
+- **워크플로 엔진이 아닙니다.** 여기에는 에이전트가 고정된 단계 순서를
+  따른다는 가정이 없습니다.
+- **범용 LLM 래퍼가 아닙니다.** 그렇게 되려고 하지도 않습니다.
 
-## Positioning, in one sentence
+## 한 문장으로 말하는 포지셔닝
 
-> KohakuTerrarium is the machine for building agents, so people stop
-> re-inventing the machine every time they want a new agent.
+> KohakuTerrarium은 에이전트를 만들기 위한 기계입니다. 새 에이전트를
+> 원할 때마다 사람들이 그 기계 자체를 다시 발명하지 않도록 합니다.
 
 ## See also
 
-- [What is an agent](what-is-an-agent.md) — the definition the framework is built around.
-- [Boundaries](../boundaries.md) — when KT fits, when it doesn't.
-- [kt-biome](https://github.com/Kohaku-Lab/kt-biome) — the showcase creatures + plugin pack.
+- [What is an agent](what-is-an-agent.md) — 프레임워크가 기반으로 삼는 정의입니다.
+- [Boundaries](../boundaries.md) — KT가 맞는 경우와 맞지 않는 경우입니다.
+- [kt-biome](https://github.com/Kohaku-Lab/kt-biome) — 쇼케이스 크리처 + 플러그인 팩입니다.

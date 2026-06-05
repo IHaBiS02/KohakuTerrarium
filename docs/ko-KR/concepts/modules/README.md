@@ -1,42 +1,42 @@
 ---
-title: Modules
-summary: One doc per creature module — controller, input, trigger, tool, sub-agent, output, plus cross-cutters.
+title: 모듈
+summary: 크리처 모듈마다 한 편씩 — 컨트롤러, 입력, 트리거, 도구, 서브에이전트, 출력, 그리고 횡단 관심사.
 tags:
   - concepts
   - modules
   - overview
 ---
 
-# Modules
+# 모듈
 
-A creature is made of modules. This section has one concept doc per
-module. They all follow the same six-part shape:
+크리처(creature)는 모듈로 이루어집니다. 이 섹션에는 모듈마다 한 편의 개념
+문서가 있습니다. 모든 문서는 동일한 여섯 부분 구조를 따릅니다:
 
-1. **What it is** — the conceptual role.
-2. **Why it exists** — what breaks without it.
-3. **How we define it** — the contract.
-4. **How we implement it** — shape of the built-in implementation + key invariants.
-5. **What you can therefore do** — the obvious uses and the surprising ones.
-6. **Don't be bounded** — this module is a default, not a law.
+1. **무엇인가** — 개념적 역할.
+2. **왜 존재하는가** — 이것이 없으면 무엇이 깨지는가.
+3. **어떻게 정의하는가** — 계약.
+4. **어떻게 구현하는가** — 내장 구현의 형태 + 핵심 불변식.
+5. **그래서 무엇을 할 수 있는가** — 자명한 활용과 의외의 활용.
+6. **틀에 갇히지 마라** — 이 모듈은 기본값이지 법칙이 아니다.
 
-The six modules derived in [what-is-an-agent](../foundations/what-is-an-agent.md):
+[에이전트란 무엇인가](../foundations/what-is-an-agent.md)에서 도출한 여섯
+모듈:
 
-- [Controller](controller.md) — the reasoning loop.
-- [Input](input.md) — the first trigger.
-- [Trigger](trigger.md) — world-to-agent wake-up.
-- [Output](output.md) — agent-to-world delivery.
-- [Tool](tool.md) — the agent's hands.
-- [Sub-agent](sub-agent.md) — a context-scoped delegate.
+- [컨트롤러](controller.md) — 추론 루프.
+- [입력](input.md) — 첫 번째 트리거.
+- [트리거](trigger.md) — 세계가 에이전트를 깨우는 통로.
+- [출력](output.md) — 에이전트가 세계로 전달하는 통로.
+- [도구](tool.md) — 에이전트의 손.
+- [서브에이전트](sub-agent.md) — 컨텍스트 범위가 한정된 위임자.
 
-Plus four cross-cutting pieces that are not in the canonical six but
-behave exactly like modules:
+그리고 정전(正典)의 여섯 가지에는 들지 않지만 모듈과 똑같이 동작하는 네 가지
+횡단 요소:
 
-- [Channel](channel.md) — communication substrate.
-- [Plugin](plugin.md) — modifies the connections between modules.
-- [Session and environment](session-and-environment.md) — private vs
-  shared state.
-- [Memory and compaction](memory-and-compaction.md) — session as a
-  searchable knowledge base, plus non-blocking compaction.
+- [채널](channel.md) — 통신 기반.
+- [플러그인](plugin.md) — 모듈 사이의 연결을 수정.
+- [세션과 환경](session-and-environment.md) — 비공개 상태 대 공유 상태.
+- [메모리와 컴팩션](memory-and-compaction.md) — 검색 가능한 지식 베이스로서의
+  세션, 그리고 논블로킹 컴팩션.
 
-You do not have to read these in order. Skim the modules you will use;
-skip the rest.
+이 문서들을 순서대로 읽을 필요는 없습니다. 사용할 모듈만 훑어보고, 나머지는
+건너뛰세요.

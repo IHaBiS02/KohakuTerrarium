@@ -1,97 +1,89 @@
 ---
-title: Output
-summary: How a creature talks back — the output router that fans text, activity, and structured events to sinks.
+title: 출력
+summary: 크리처가 되돌려 말하는 방식입니다. output router가 text, activity, structured event를 sink로 fan-out합니다.
 tags:
   - concepts
   - module
   - output
 ---
 
-# Output
+# 출력
 
-## What it is
+## 무엇인가
 
-The **output** module is how a creature talks back to its world. It
-receives everything the controller emits — text chunks from the LLM,
-tool start/complete events, activity notifications, token-usage
-updates — and routes each one to the right sink.
+**출력(output)** 모듈은 크리처가 자기 세계에 되돌려 말하는 방법입니다.
+LLM의 text chunk, tool start/complete event, activity notification,
+token-usage update처럼 컨트롤러가 emit하는 모든 것을 받아 적절한 sink로
+route합니다.
 
-There can be more than one sink. A creature can print to stdout, stream
-to TTS, push to Discord, and log to a file, all at once.
+sink는 하나 이상일 수 있습니다. 크리처는 stdout에 출력하고, TTS로 streaming하고,
+Discord로 push하고, 파일에 log를 남기는 일을 동시에 할 수 있습니다.
 
-## Why it exists
+## 왜 존재하는가
 
-"Print the LLM's reply to stdout" is the trivial case. Real deployments
-have to answer questions the trivial case does not:
+"LLM의 답을 stdout에 print"하는 것은 trivial case입니다. 실제 deployment는
+그 trivial case가 답하지 않는 질문들을 처리해야 합니다:
 
-- Where does a streamed LLM chunk go when there are three listeners?
-- What about tool activity — the same stream, or a different one?
-- Should user-facing text and log-facing text share a sink?
-- If the creature runs under the web UI, who is subscribing to events?
+- listener가 셋일 때 streamed LLM chunk는 어디로 가는가?
+- tool activity는 어떠한가? 같은 stream인가, 다른 stream인가?
+- user-facing text와 log-facing text가 sink를 공유해야 하는가?
+- 크리처가 web UI 아래에서 실행된다면 누가 event를 subscribe하는가?
 
-Rather than special-case each surface, the framework has a single
-router that treats every sink as a named output.
+각 표면을 special-case하는 대신, 프레임워크는 모든 sink를 named output으로
+취급하는 하나의 router를 둡니다.
 
-## How we define it
+## 어떻게 정의하는가
 
-An `OutputModule` is an async consumer with methods like
-`on_text(chunk)`, `on_tool_start(...)`, `on_tool_complete(...)`,
-`on_resume(events)`, `start()`, `stop()`. The `OutputRouter` owns a set
-of them — a default and any number of `named_outputs` — and fans
-events out.
+`OutputModule`은 `on_text(chunk)`, `on_tool_start(...)`,
+`on_tool_complete(...)`, `on_resume(events)`, `start()`, `stop()` 같은 method를
+가진 async consumer입니다. `OutputRouter`는 이들의 set을 소유합니다. default
+하나와 임의 개수의 `named_outputs`입니다. 그리고 event를 fan-out합니다.
 
-`controller_direct: true` (the default) means the controller's text
-stream flows directly to the default output. `controller_direct: false`
-lets you interpose a processor (rewriter, safety filter, summariser).
+`controller_direct: true`(기본값)는 컨트롤러의 text stream이 default output으로
+직접 흐른다는 뜻입니다. `controller_direct: false`는 processor(rewriter,
+safety filter, summariser)를 사이에 둘 수 있게 합니다.
 
-## How we implement it
+## 어떻게 구현하는가
 
-Built-in outputs:
+내장 output:
 
-- **`stdout`** — plain terminal, prefix/suffix/stream-suffix configurable.
-- **`stdout_prefixed`** — stdout with a per-line prefix, handy for
-  tagged side outputs.
-- **`console_tts`** — console-only TTS shim that prints text
-  character-by-character for demos and testing.
-- **`dummy_tts`** — silent TTS-shaped output for tests and lifecycle
-  wiring.
-- **`tui`** — Textual-based display when the creature runs under a TUI.
-- **(implicit) web streaming output** — used when the creature runs
-  inside the HTTP/WebSocket server.
+- **`stdout`** — plain terminal. prefix/suffix/stream-suffix 설정 가능.
+- **`stdout_prefixed`** — line마다 prefix가 붙은 stdout. tag가 붙은 side output에 유용합니다.
+- **`console_tts`** — demo와 test용 console-only TTS shim. text를 character-by-character로 출력합니다.
+- **`dummy_tts`** — test와 lifecycle wiring용 silent TTS-shaped output.
+- **`tui`** — 크리처가 TUI 아래에서 실행될 때 Textual 기반 display.
+- **(implicit) web streaming output** — HTTP/WebSocket server 안에서 실행될 때 사용됩니다.
 
-`TTSModule` still exists as a base class for richer custom/package TTS
-backends, but there is no plain built-in `tts` registry key.
+`TTSModule`은 더 풍부한 custom/package TTS backend를 위한 base class로 여전히
+존재하지만, plain built-in `tts` registry key는 없습니다.
 
-`OutputRouter` (`modules/output/router.py`) also exposes an activity
-stream used by the TUI and HTTP clients to show tool start/complete
-events without routing them through the text channel.
+`OutputRouter`(`modules/output/router.py`)는 TUI와 HTTP client가 tool
+start/complete event를 text channel로 route하지 않고 보여줄 수 있게 하는
+activity stream도 노출합니다.
 
-## What you can therefore do
+## 따라서 할 수 있는 것
 
-- **Silent controller, streaming sub-agent.** Mark a sub-agent with
-  `output_to: external` — its text streams to the user while the
-  parent controller stays internal. The user sees a coherent reply
-  that was composed by a specialist.
-- **Per-purpose sinks.** Route user-visible answers to stdout, route
-  debug notes to a `logs` named output that writes to a file, route
-  final artifacts to a Discord webhook.
-- **Post-process text.** Set `controller_direct: false` and add a
-  custom output that cleans, translates, or watermarks the controller's
-  text before it reaches the user.
-- **Transport-independent code.** The same creature runs on CLI, web,
-  or desktop because the output layer abstracts the transport.
+- **조용한 컨트롤러, streaming 서브에이전트.** 서브에이전트에
+  `output_to: external`을 표시하면, parent controller는 internal로 남고
+  서브에이전트의 text가 사용자에게 stream됩니다. 사용자는 전문가가 구성한
+  일관된 답을 봅니다.
+- **목적별 sink.** 사용자에게 보이는 답은 stdout으로, debug note는 파일에 쓰는
+  `logs` named output으로, final artifact는 Discord webhook으로 route합니다.
+- **Text post-process.** `controller_direct: false`를 설정하고, 컨트롤러 text가
+  사용자에게 닿기 전에 clean/translate/watermark하는 custom output을 추가합니다.
+- **Transport-independent code.** output layer가 transport를 추상화하므로 같은
+  크리처가 CLI, web, desktop에서 실행됩니다.
 
-## Don't be bounded
+## 경계에 갇히지 마세요
 
-A creature without output is legitimate: some triggers only cause
-side effects (write a file, send an email). Conversely, outputs are
-full modules — a Python module can decide to run a mini-agent that
-chooses how to format each chunk. That sounds excessive and mostly
-is, but it is an option.
+Output이 없는 크리처도 정당합니다. 어떤 trigger는 부수 효과(파일 쓰기,
+이메일 보내기)만 유발합니다. 반대로 output은 완전한 module입니다. Python
+module은 각 chunk를 어떻게 format할지 고르는 mini-agent를 실행할 수도
+있습니다. 과하게 들리고 대체로 그렇지만, 가능한 선택지입니다.
 
 ## See also
 
-- [Sub-agent](sub-agent.md) — `output_to: external` streams directly through the router.
-- [Controller](controller.md) — what actually feeds the router.
-- [reference/builtins.md — Outputs](../../reference/builtins.md) — built-in list.
-- [guides/custom-modules.md](../../guides/custom-modules.md) — writing your own.
+- [Sub-agent](sub-agent.md) — `output_to: external`은 router를 통해 직접 stream합니다.
+- [Controller](controller.md) — router에 실제로 feed하는 것.
+- [reference/builtins.md — Outputs](../../reference/builtins.md) — 내장 목록.
+- [guides/custom-modules.md](../../guides/custom-modules.md) — 직접 작성하기.

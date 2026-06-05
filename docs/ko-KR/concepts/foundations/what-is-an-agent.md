@@ -1,18 +1,19 @@
 ---
-title: What is an agent
-summary: Build up a creature from a chat bot in four stages — controller, tools, triggers, sub-agents.
+title: 에이전트란 무엇인가
+summary: 챗봇에서 출발해 네 단계로 크리처를 쌓아 올립니다 — 컨트롤러, 도구, 트리거, 서브에이전트.
 tags:
   - concepts
   - foundations
   - creature
 ---
 
-# What is an agent
+# 에이전트란 무엇인가
 
-An agent, in KohakuTerrarium, is a **creature**. To see why a creature
-looks the way it does, it helps to build one up from scratch.
+KohakuTerrarium에서 에이전트는 곧 **크리처(creature)** 입니다. 크리처가
+왜 지금의 모습인지를 이해하려면, 맨바닥에서부터 하나를 쌓아 올려 보는 것이
+도움이 됩니다.
 
-## Stage 0 — Chat bot
+## 0단계 — 챗봇
 
 ```
     +-------+      +-----+      +--------+
@@ -20,11 +21,10 @@ looks the way it does, it helps to build one up from scratch.
     +-------+      +-----+      +--------+
 ```
 
-A user types, the model answers, the answer is printed. This is as
-simple as conversational AI gets. It can *say things*. It cannot *do
-things*.
+사용자가 입력하면 모델이 답하고, 그 답이 출력됩니다. 대화형 AI로서 가장
+단순한 형태입니다. *말할* 수는 있습니다. 하지만 *행동할* 수는 없습니다.
 
-## Stage 1 — Add a tools system
+## 1단계 — 도구 시스템 추가
 
 ```
                  +--------------+
@@ -37,14 +37,14 @@ things*.
     +-------+      +---------+      +--------+
 ```
 
-Give the LLM the ability to call tools: shell commands, file edits,
-web searches. Now it can act. It is no longer a chat bot; it is an
-agent in the smolagent or swe-agent sense.
+LLM에 도구를 호출할 능력을 부여합니다: 셸 명령, 파일 편집, 웹 검색. 이제
+행동할 수 있습니다. 더 이상 챗봇이 아니라, smolagent나 swe-agent의 의미에서
+에이전트입니다.
 
-This is already useful. It is also already limited: the only way to
-make this agent do anything is to *type at it*.
+이것만으로도 이미 유용합니다. 동시에 이미 한계가 있습니다. 이 에이전트가
+무언가를 하게 만드는 유일한 방법은 *직접 입력하는 것* 뿐이기 때문입니다.
 
-## Stage 2 — Add a trigger system
+## 2단계 — 트리거 시스템 추가
 
 ```
                                 +--------------+
@@ -58,16 +58,17 @@ make this agent do anything is to *type at it*.
                 +---------+
 ```
 
-Real agents need to wake themselves up without user input: a `/loop`
-feature, a background job finishing, an idle check, a webhook, a timer.
-Something has to watch the world and fire the controller when
-conditions are met. That something is a **trigger**.
+진짜 에이전트는 사용자 입력 없이도 스스로를 깨울 수 있어야 합니다:
+`/loop` 기능, 끝나는 백그라운드 작업, 유휴 검사, 웹훅, 타이머. 무언가가
+세계를 지켜보다가 조건이 충족되면 컨트롤러를 발동시켜야 합니다. 그 무언가가
+바로 **트리거(trigger)** 입니다.
 
-Once you have triggers, you notice that *user input itself is just
-another kind of trigger*. So "input" becomes a specific case of a more
-general wake-up mechanism. Claude Code and OpenClaw sit here.
+트리거를 갖추고 나면, *사용자 입력 자체도 또 다른 종류의 트리거에 지나지
+않는다*는 점을 알아차리게 됩니다. 그래서 "입력"은 더 일반적인 깨우기
+메커니즘의 한 특수한 경우가 됩니다. Claude Code와 OpenClaw가 여기에
+해당합니다.
 
-## Stage 3 — Add sub-agents
+## 3단계 — 서브에이전트 추가
 
 ```
                                 +--------------+
@@ -85,57 +86,54 @@ general wake-up mechanism. Claude Code and OpenClaw sit here.
                                  +--------------+
 ```
 
-Context windows are finite. A long task with many exploratory sub-steps
-will blow the budget if every sub-step lands in the parent's
-conversation.
+컨텍스트 윈도는 유한합니다. 탐색적 하위 단계가 많은 긴 작업은, 모든 하위
+단계가 부모의 대화에 쌓인다면 예산을 초과해 버립니다.
 
-The fix is to spawn a **sub-agent**: a nested creature that runs with
-its own context, reports back a condensed result, and disappears.
-Importantly, a sub-agent is *also just a tool* from the parent's
-perspective — you call it, it returns something. Modern coding agents
-all land here.
+해결책은 **서브에이전트(sub-agent)** 를 스폰하는 것입니다. 자체 컨텍스트로
+실행되어 응축된 결과만 보고하고 사라지는 중첩된 크리처죠. 중요한 점은,
+부모의 관점에서 서브에이전트는 *또한 그저 하나의 도구일 뿐*이라는 것입니다 —
+호출하면 무언가를 반환합니다. 현대의 코딩 에이전트는 모두 여기에 도달합니다.
 
-## The six-module creature
+## 여섯 모듈로 이루어진 크리처
 
-Putting it together:
+이들을 한데 모으면:
 
-| Module | Role |
+| 모듈 | 역할 |
 |---|---|
-| **Controller** | The reasoning loop. Streams from an LLM, parses tool calls, dispatches them. |
-| **Input** | Tells the controller what to do (one specific kind of trigger). |
-| **Trigger** | Fires the controller when the world demands it. |
-| **Tool** | What the agent uses to do things. |
-| **Sub-agent** | A nested creature — conceptually also a tool. |
-| **Output** | How the agent talks back to its world. |
+| **컨트롤러** | 추론 루프. LLM에서 스트리밍하고, 도구 호출을 파싱하고, 디스패치합니다. |
+| **입력** | 컨트롤러에게 무엇을 할지 알려줍니다 (트리거의 한 특수한 종류). |
+| **트리거** | 세계가 요구할 때 컨트롤러를 발동시킵니다. |
+| **도구** | 에이전트가 무언가를 하기 위해 사용하는 것. |
+| **서브에이전트** | 중첩된 크리처 — 개념적으로는 또한 하나의 도구. |
+| **출력** | 에이전트가 자신의 세계에 응답하는 방식. |
 
-A **creature** is the union of those six modules. This is the
-first-class abstraction in KohakuTerrarium, and it is what every guide,
-every reference, and every other concept doc is ultimately about.
+**크리처**는 이 여섯 모듈의 합집합입니다. 이것이 KohakuTerrarium의 일급
+추상이며, 모든 가이드와 모든 레퍼런스, 그리고 다른 모든 개념 문서가 궁극적으로
+다루는 대상입니다.
 
-One clarification worth making up front: when you see the root README
-or guides talk about "five module types" that you can extend, they
-mean the five user-swappable ones — Input, Trigger, Output, Tool,
-Sub-agent. The sixth module, the Controller, is the reasoning loop
-the framework provides; you configure it (LLM, skill mode, tool
-format) rather than swap its implementation. Same six modules, one
-note about who implements which.
+미리 짚어 둘 만한 점 하나: 루트 README나 가이드가 확장할 수 있는 "다섯 가지
+모듈 유형"을 이야기할 때, 그것은 사용자가 교체 가능한 다섯 가지 — 입력,
+트리거, 출력, 도구, 서브에이전트 — 를 가리킵니다. 여섯 번째 모듈인
+컨트롤러는 프레임워크가 제공하는 추론 루프입니다. 구현을 교체하는 것이 아니라
+(LLM, 스킬 모드, 도구 형식을) 설정합니다. 같은 여섯 모듈이며, 누가 무엇을
+구현하는가에 대한 한 가지 주석일 뿐입니다.
 
-## Don't be bounded by the derivation
+## 유도에 갇히지 마세요
 
-The story above is a useful default, not a law. In practice:
+위의 이야기는 유용한 기본값일 뿐 법칙은 아닙니다. 실제로는:
 
-- Trigger-only creatures skip input entirely (`input: none`). A
-  scheduled-job agent works fine without a user.
-- Output-less creatures are legitimate (side-effects-only).
-- Tool-less creatures can exist (a pure response agent).
-- The framework itself bends the abstraction when convenient: a
-  terrarium channel is technically a "tool writes; trigger fires in
-  another creature" pattern that does not cleanly belong to either
-  module. That's fine. See [boundaries](../boundaries.md).
+- 트리거만 있는 크리처는 입력을 통째로 건너뜁니다(`input: none`). 예약 작업
+  에이전트는 사용자 없이도 잘 동작합니다.
+- 출력이 없는 크리처도 정당합니다(부작용 전용).
+- 도구가 없는 크리처도 존재할 수 있습니다(순수 응답 에이전트).
+- 프레임워크 자체도 편리할 때 추상을 구부립니다: 테라리움 채널은 기술적으로
+  "도구가 쓰고, 다른 크리처에서 트리거가 발동하는" 패턴이며, 두 모듈 어느
+  쪽에도 깔끔하게 속하지 않습니다. 그래도 괜찮습니다.
+  [경계](../boundaries.md)를 참고하세요.
 
-## See also
+## 함께 보기
 
-- [Composing an agent](composing-an-agent.md) — how the six modules
-  actually wire up at runtime.
-- [Modules](../modules/README.md) — one doc per module, deep.
-- [Boundaries](../boundaries.md) — the abstraction as a default.
+- [에이전트 구성하기](composing-an-agent.md) — 여섯 모듈이 런타임에 실제로
+  어떻게 와이어링되는지.
+- [모듈](../modules/README.md) — 모듈마다 한 편씩, 깊이 있게.
+- [경계](../boundaries.md) — 기본값으로서의 추상.

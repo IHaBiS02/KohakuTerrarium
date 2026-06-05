@@ -1,118 +1,110 @@
 ---
-title: Sub-agent
-summary: Nested creatures spawned by a parent for bounded tasks, with their own context and a subset of tools.
+title: 서브에이전트
+summary: parent가 bounded task를 위해 spawn하는 nested creature입니다. 자체 context와 도구 subset을 가집니다.
 tags:
   - concepts
   - module
   - sub-agent
 ---
 
-# Sub-agent
+# 서브에이전트
 
-## What it is
+## 무엇인가
 
-A **sub-agent** is a nested creature spawned by a parent for a bounded
-task. It has its own LLM conversation, its own tools (usually a subset
-of the parent's), and its own (small) context. When it finishes, it
-returns a condensed result and disappears.
+**서브에이전트(sub-agent)** 는 parent가 bounded task를 위해 spawn하는 nested
+creature입니다. 자체 LLM conversation, 자체 도구(보통 parent의 subset),
+자체의 작은 context를 가집니다. 끝나면 condensed result를 반환하고 사라집니다.
 
-The slides summary: *actually also a tool*. From the parent
-controller's point of view, calling a sub-agent looks exactly like
-calling any other tool.
+슬라이드 요약: *사실상 도구이기도 합니다*. parent controller 관점에서
+서브에이전트를 호출하는 것은 다른 도구를 호출하는 것과 똑같아 보입니다.
 
-## Why it exists
+## 왜 존재하는가
 
-Context windows are finite. A real task — "explore this repo and tell
-me how auth works" — can involve hundreds of file reads. Doing that
-exploration in the parent's conversation blows the budget for the main
-work. Doing it in a sub-agent usually spends a separate budget and returns
-just the summary.
+Context window는 유한합니다. "이 repo를 탐색하고 auth가 어떻게 동작하는지
+알려줘" 같은 실제 작업은 수백 개의 file read를 포함할 수 있습니다. 그 탐색을
+parent conversation 안에서 하면 main work의 budget을 날려버립니다. 보통
+서브에이전트 안에서 하면 별도 budget을 쓰고 summary만 반환합니다.
 
-But that budget is now configurable. Sub-agents can have their own
-multi-axis runtime budget (turns, tool calls, and optionally walltime),
-let them run unbounded, or make them share the same legacy iteration
-budget as the parent. Builtin sub-agents ship with a conservative minimum
-runtime budget: soft/hard turns `40/60`, soft/hard tool calls `75/100`,
-and no walltime limit.
+하지만 이제 그 budget은 설정 가능합니다. 서브에이전트는 자체 multi-axis
+runtime budget(turn, tool call, optional walltime)을 가질 수 있고, unbounded로
+실행되거나 parent와 같은 legacy iteration budget을 공유할 수도 있습니다.
+Builtin 서브에이전트는 보수적인 최소 runtime budget을 갖고 배포됩니다:
+soft/hard turn `40/60`, soft/hard tool call `75/100`, walltime limit 없음.
 
-A second reason: **specialisation**. A `critic` sub-agent prompted
-specifically for review decisions will outperform a general agent
-doing review as a side task. Sub-agents let you wire a specialist into
-a generalist workflow without rewriting the generalist.
+두 번째 이유는 **전문화**입니다. review decision 전용으로 prompt된 `critic`
+서브에이전트는 general agent가 review를 side task로 수행하는 것보다 잘합니다.
+서브에이전트는 generalist를 다시 쓰지 않고 specialist를 workflow에 wire할 수
+있게 합니다.
 
-## How we define it
+## 어떻게 정의하는가
 
-A sub-agent is a creature config + a parent registry. When spawned:
+서브에이전트는 creature config + parent registry입니다. Spawn되면:
 
-- it inherits the parent's LLM and tool format,
-- it is given a subset of tools (the `tools` list in its sub-agent config),
-- it runs a full Agent lifecycle (start → event-loop → stop),
-- it may have its own unified `budget` plugin options (`turn_budget`, `tool_call_budget`, optional `walltime_budget`),
-- it can additionally inherit the parent's legacy iteration budget, get its own
-  `budget_allocation`, or run without a shared budget at all,
-- its result is delivered as a `subagent_output` event on the parent,
-  or streamed directly to the user if `output_to: external`.
+- parent의 LLM과 tool format을 상속합니다.
+- 도구 subset을 받습니다(sub-agent config의 `tools` list).
+- full Agent lifecycle(start → event-loop → stop)을 실행합니다.
+- 자체 unified `budget` plugin option(`turn_budget`, `tool_call_budget`,
+  optional `walltime_budget`)을 가질 수 있습니다.
+- parent의 legacy iteration budget을 추가로 상속하거나, 자체
+  `budget_allocation`을 받거나, shared budget 없이 실행될 수 있습니다.
+- 결과는 parent에 `subagent_output` event로 전달되거나,
+  `output_to: external`이면 사용자에게 직접 stream됩니다.
 
-Three flavours matter:
+중요한 세 가지 flavour:
 
-- **One-shot** (default) — spawned, runs to completion, returns once.
-- **Output sub-agent** (`output_to: external`) — its text streams to
-  the parent's `OutputRouter` in parallel with (or instead of) the
-  controller's text. Think: the controller silently orchestrates; the
-  sub-agent is what the user reads.
-- **Interactive** (`interactive: true`) — persists across turns,
-  receives context updates, can be fed new prompts. Useful for
-  specialists that benefit from conversation continuity (a running
-  reviewer, a persistent planner).
+- **One-shot**(기본값) — spawn되고, completion까지 실행되고, 한 번 반환합니다.
+- **Output sub-agent** (`output_to: external`) — text가 parent의 `OutputRouter`로
+  controller text와 병렬로 또는 대신 stream됩니다. 컨트롤러가 조용히
+  orchestrate하고, 사용자가 읽는 것은 서브에이전트인 형태입니다.
+- **Interactive** (`interactive: true`) — turn 사이에 지속되고, context update를
+  받으며, 새 prompt를 받을 수 있습니다. running reviewer나 persistent planner처럼
+  conversation continuity가 이로운 specialist에 유용합니다.
 
-## How we implement it
+## 어떻게 구현하는가
 
-`SubAgentManager` (`modules/subagent/manager.py`) spawns `SubAgent`s
-(`modules/subagent/base.py`) as `asyncio.Task`s, tracks them by
-job id, and delivers completions as `TriggerEvent`s.
+`SubAgentManager`(`modules/subagent/manager.py`)는 `SubAgent`
+(`modules/subagent/base.py`)를 `asyncio.Task`로 spawn하고, job id로 추적하며,
+completion을 `TriggerEvent`로 전달합니다.
 
-Depth is bounded by `max_subagent_depth` (config-level) to prevent
-runaway recursion. Cancellation is cooperative — the parent can invoke
-`stop_task` to interrupt a running sub-agent. Runtime budgets are enforced by
-the unified `budget` plugin, configured through `plugins[].options` with axes
-such as `turn_budget`, `tool_call_budget`, and optional `walltime_budget`.
-Auto-compaction is enabled separately with the `auto-compact` pack (which expands
-to `compact.auto`). Shared legacy iteration budgets are resolved at spawn time:
-`budget_allocation` wins, otherwise `budget_inherit: true` reuses the parent's
-budget object if one exists.
+Depth는 runaway recursion을 막기 위해 `max_subagent_depth`(config-level)로
+제한됩니다. Cancellation은 cooperative입니다. parent는 `stop_task`를 호출해
+실행 중인 서브에이전트를 interrupt할 수 있습니다. Runtime budget은 unified
+`budget` plugin이 enforce하며, `turn_budget`, `tool_call_budget`, optional
+`walltime_budget` 같은 axis를 `plugins[].options`로 설정합니다.
+Auto-compaction은 `auto-compact` pack(= `compact.auto`로 확장)으로 별도 활성화합니다.
+Shared legacy iteration budget은 spawn 시 해석됩니다: `budget_allocation`이
+우선하고, 없으면 `budget_inherit: true`가 존재하는 parent budget object를 재사용합니다.
 
-Built-in sub-agents (in `kt-biome` + framework): `worker`, `plan`,
-`explore`, `critic`, `response`, `research`, `summarize`,
-`memory_read`, `memory_write`, `coordinator`.
+내장 서브에이전트(`kt-biome` + framework): `worker`, `plan`, `explore`,
+`critic`, `response`, `research`, `summarize`, `memory_read`, `memory_write`,
+`coordinator`.
 
-## What you can therefore do
+## 따라서 할 수 있는 것
 
-- **Plan / implement / review.** A parent with three sub-agents. The
-  parent orchestrates; each sub-agent stays focused on one phase.
-- **Silent controller.** Parent uses `output_to: external` on a
-  `response` sub-agent. The controller does not emit text; only the
-  sub-agent's reply reaches the user. This is how most kt-biome
-  chat-style creatures work.
-- **Persistent specialist.** An `interactive: true` reviewer that sees
-  every turn and speaks only when it has something to say.
-- **Nested terrariums.** A sub-agent can spawn additional creatures
-  into a graph via `group_add_node` (if it's a privileged node).
-  The substrate does not care.
-- **Vertical-inside-horizontal.** A terrarium creature that itself
-  uses sub-agents — mixing axes of multi-agent.
+- **Plan / implement / review.** 세 서브에이전트를 가진 parent. parent는
+  orchestrate하고, 각 서브에이전트는 한 phase에 집중합니다.
+- **Silent controller.** parent가 `response` 서브에이전트에
+  `output_to: external`을 사용합니다. 컨트롤러는 text를 emit하지 않고,
+  서브에이전트의 답만 사용자에게 닿습니다. 대부분의 kt-biome chat-style
+  creature가 이렇게 동작합니다.
+- **Persistent specialist.** `interactive: true` reviewer가 모든 turn을 보고,
+  할 말이 있을 때만 말합니다.
+- **Nested terrarium.** 서브에이전트가 privileged node라면 `group_add_node`로
+  graph에 추가 creature를 spawn할 수 있습니다. 기반은 신경 쓰지 않습니다.
+- **Vertical-inside-horizontal.** 테라리움 크리처가 자기 내부에서 서브에이전트를
+  사용하는 것 — multi-agent의 축을 섞는 형태입니다.
 
-## Don't be bounded
+## 경계에 갇히지 마세요
 
-Sub-agents are optional. A creature with tools alone is fine for
-most short tasks. And because "sub-agent" is conceptually "a tool
-whose implementation happens to be an entire agent," the distinction
-can blur: a tool could spawn an agent in Python, and from the LLM's
-point of view that is indistinguishable from a sub-agent call.
+서브에이전트는 선택 사항입니다. 대부분의 짧은 작업에는 도구만 있는 크리처도
+괜찮습니다. 그리고 "서브에이전트"는 개념적으로 "구현이 전체 에이전트인 도구"이기
+때문에 구분은 흐려질 수 있습니다. 도구가 Python에서 에이전트를 spawn할 수도 있고,
+LLM 관점에서는 그것이 서브에이전트 호출과 구분되지 않습니다.
 
 ## See also
 
-- [Tool](tool.md) — the "also a tool" framing.
-- [Multi-agent overview](../multi-agent/README.md) — vertical (sub-agents) vs horizontal (terrariums).
-- [Patterns — silent controller](../patterns.md) — the output-sub-agent idiom.
-- [Sub-agent guide](../../guides/sub-agents.md) — configuring builtin/inline sub-agents, budgets, and runtime plugins.
-- [reference/builtins.md — Sub-agents](../../reference/builtins.md) — the kit bag.
+- [Tool](tool.md) — "도구이기도 하다"는 framing.
+- [Multi-agent overview](../multi-agent/README.md) — vertical(sub-agents) vs horizontal(terrariums).
+- [Patterns — silent controller](../patterns.md) — output-sub-agent idiom.
+- [Sub-agent guide](../../guides/sub-agents.md) — builtin/inline sub-agent, budget, runtime plugin 설정.
+- [reference/builtins.md — Sub-agents](../../reference/builtins.md) — kit bag.

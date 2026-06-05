@@ -1,6 +1,6 @@
 ---
-title: Channel
-summary: Named broadcast pipes that underpin multi-agent and cross-module communication.
+title: 채널
+summary: 멀티 에이전트 및 모듈 간 통신을 떠받치는 이름 붙은 브로드캐스트 파이프.
 tags:
   - concepts
   - module
@@ -8,120 +8,110 @@ tags:
   - multi-agent
 ---
 
-# Channel
+# 채널
 
-## What it is
+## 무엇인가
 
-A **channel** is a named message pipe. One end can send; every
-listener receives every send. Channels live either in a creature's
-private session or in a [graph](../glossary.md#graph)'s shared
-environment that multiple creatures see.
+**채널(channel)** 은 이름 붙은 메시지 파이프입니다. 한쪽 끝에서 보낼 수 있고,
+모든 리스너가 모든 전송을 수신합니다. 채널은 크리처의 비공개 세션 안에
+존재하거나, 여러 크리처가 함께 보는 [그래프](../glossary.md#graph)의 공유
+환경 안에 존재합니다.
 
-They are not strictly a "canonical" module of the creature — they
-never appeared in the chat-bot → agent derivation. They are the
-communication substrate that makes tools and triggers actually useful
-across agents.
+채널은 엄밀히 말해 크리처의 "정전(正典)" 모듈은 아닙니다 — 챗봇 → 에이전트
+도출 과정에는 한 번도 등장하지 않았습니다. 채널은 도구와 트리거가 에이전트
+사이에서 실제로 쓸모를 갖게 만드는 통신 기반입니다.
 
-## Why it exists
+## 왜 존재하는가
 
-Once you have tools and triggers, you want two agents to talk to each
-other. The lowest-friction way is to say: agent A's tool writes a
-message; agent B has a trigger that fires when a message arrives on
-that name.
+도구와 트리거를 갖추고 나면, 두 에이전트가 서로 대화하기를 원하게 됩니다. 가장
+마찰이 적은 방법은 이렇게 말하는 것입니다: 에이전트 A의 도구가 메시지를 쓰고,
+에이전트 B는 그 이름으로 메시지가 도착하면 발화하는 트리거를 갖는다.
 
-That is exactly what a channel is. It is not a new idea — it is a
-*naming convention* plus a small amount of queueing machinery, so that
-"write here, listen there" works without either side knowing about
-the other.
+그것이 바로 채널입니다. 새로운 개념이 아닙니다 — *이름 짓기 규약*에 약간의
+큐잉 기계 장치가 더해진 것이라서, 양쪽 모두 서로의 존재를 몰라도 "여기에 쓰고,
+저기서 듣기"가 동작합니다.
 
-## How we define it
+## 어떻게 정의하는가
 
-A graph channel is broadcast: every listener subscribed to it
-receives every message that any sender writes. There is no
-queue-vs-broadcast choice at the graph layer — all
-[terrarium](../multi-agent/terrarium.md) channels are broadcast.
+그래프 채널은 브로드캐스트입니다: 그 채널을 구독한 모든 리스너가 어떤 발신자든
+쓴 모든 메시지를 수신합니다. 그래프 계층에는 큐 대 브로드캐스트의 선택지가
+없습니다 — 모든 [테라리움](../multi-agent/terrarium.md) 채널은
+브로드캐스트입니다.
 
-Channels live in a `ChannelRegistry`. A creature's private session
-has one registry; a graph's shared environment has another. A
-creature can listen on channels in either.
+채널은 `ChannelRegistry` 안에 존재합니다. 크리처의 비공개 세션은 레지스트리를
+하나 갖고, 그래프의 공유 환경은 또 하나를 갖습니다. 크리처는 둘 중 어느
+쪽에서든 채널을 들을 수 있습니다.
 
-`ChannelTrigger` binds a channel name to a creature's event stream —
-whenever a message arrives, a `channel_message` event is pushed.
+`ChannelTrigger`는 채널 이름을 크리처의 이벤트 스트림에 묶습니다 — 메시지가
+도착할 때마다 `channel_message` 이벤트가 푸시됩니다.
 
-## How we implement it
+## 어떻게 구현하는가
 
-`core/channel.py` defines the channel primitive and the registry.
-The terrarium engine always registers graph channels as broadcast
-(`terrarium/channels.py`), so a creature listening on a channel sees
-every send to that channel, in the order they arrived.
-`modules/trigger/channel.py` implements the trigger that bridges a
-channel into a creature's event queue. There is also an internal
-queue primitive (`SubAgentChannel`) used inside a single creature
-for sub-agent stdout / parent-controller plumbing — that's a
-private implementation detail, not a graph channel.
+`core/channel.py`가 채널 프리미티브와 레지스트리를 정의합니다. 테라리움 엔진은
+항상 그래프 채널을 브로드캐스트로 등록하므로(`terrarium/channels.py`), 어떤
+채널을 듣고 있는 크리처는 그 채널로의 모든 전송을 도착한 순서대로 봅니다.
+`modules/trigger/channel.py`는 채널을 크리처의 이벤트 큐로 잇는 트리거를
+구현합니다. 단일 크리처 내부에서 서브에이전트 stdout / 부모-컨트롤러 배관에
+쓰이는 내부 큐 프리미티브(`SubAgentChannel`)도 있습니다 — 이는 비공개 구현
+세부사항이지 그래프 채널이 아닙니다.
 
-Auto-created channels (the engine adds these without you declaring
-them):
+자동 생성되는 채널(엔진이 선언 없이도 추가하는 채널):
 
-- One channel per creature in a graph, named after the creature
-  (so others can DM it via `send_channel`).
-- `report_to_root` when a recipe declares `root:`, with every other
-  creature wired to send on it and only root listening.
+- 그래프 안의 크리처마다 하나씩, 해당 크리처의 이름을 딴 채널(다른 쪽에서
+  `send_channel`로 DM을 보낼 수 있도록).
+- 레시피가 `root:`를 선언하면 만들어지는 `report_to_root`. 다른 모든 크리처가
+  여기로 전송하도록 와이어링되고, root만 듣습니다.
 
-You can subscribe to the engine event stream non-destructively to
-observe channel messages without competing with consumers — every
-send emits a `CHANNEL_MESSAGE` `EngineEvent`. That's how dashboards
-watch traffic without participating in it.
+엔진 이벤트 스트림을 비파괴적으로 구독하여, 소비자와 경쟁하지 않고도 채널
+메시지를 관찰할 수 있습니다 — 모든 전송은 `CHANNEL_MESSAGE` `EngineEvent`를
+방출합니다. 대시보드는 트래픽에 참여하지 않으면서 이 방식으로 트래픽을
+관찰합니다.
 
-## What you can therefore do
+## 그래서 무엇을 할 수 있는가
 
-- **Terrarium wiring.** Every listen/send line in a terrarium config
-  resolves to channel operations.
-- **Group-chat pattern.** `send_message` tool (by any creature) +
-  `ChannelTrigger` (on other creatures) = N-way group chat. No new
-  primitive needed.
-- **Dead-letter / failure channels.** Route errors to a dedicated
-  channel; a `logger` creature subscribes and writes them to disk.
-- **Non-destructive debugging.** Subscribe to the engine event
-  stream to snoop on channel traffic without participating as a
-  listener.
-- **Cross-creature rendezvous.** Two creatures that each listen on the
-  same shared channel can take turns handling items.
+- **테라리움 와이어링.** 테라리움 설정의 모든 listen/send 줄은 채널 연산으로
+  해석됩니다.
+- **그룹 채팅 패턴.** `send_message` 도구(어떤 크리처든) + `ChannelTrigger`(다른
+  크리처들에) = N자 그룹 채팅. 새로운 프리미티브가 필요 없습니다.
+- **데드레터 / 실패 채널.** 오류를 전용 채널로 라우팅하고, `logger` 크리처가
+  구독하여 디스크에 기록합니다.
+- **비파괴적 디버깅.** 엔진 이벤트 스트림을 구독하여, 리스너로 참여하지 않고도
+  채널 트래픽을 엿봅니다.
+- **크리처 간 랑데부.** 같은 공유 채널을 듣는 두 크리처가 항목을 번갈아 처리할
+  수 있습니다.
 
-## Channels vs. output wiring
+## 채널 대 출력 와이어링
 
-Channels aren't the only way creatures talk. A sibling mechanism —
-**output wiring** — emits a `creature_output` `TriggerEvent` straight
-into a target creature's event queue at the end of every turn, with
-no `send_message` call on either side. Which one to use:
+크리처가 대화하는 방법은 채널뿐만이 아닙니다. 형제 격인 메커니즘 —
+**출력 와이어링(output wiring)** — 은 매 턴이 끝날 때 양쪽 어디에서도
+`send_message` 호출 없이 `creature_output` `TriggerEvent`를 곧장 대상 크리처의
+이벤트 큐로 방출합니다. 무엇을 쓸지:
 
-- **Channels** — conditional routes (approve vs. revise), group chat,
-  status, late / optional traffic, observation. The creature chooses
-  whether and where to send.
-- **Output wiring** — deterministic pipeline edges ("the runner's
-  output always goes to the analyzer"). Configured declaratively;
-  fires automatically at turn-end.
+- **채널** — 조건부 경로(승인 대 수정), 그룹 채팅, 상태, 지연/선택적 트래픽,
+  관찰. 크리처가 보낼지 말지, 어디로 보낼지를 선택합니다.
+- **출력 와이어링** — 결정론적 파이프라인 간선("러너의 출력은 항상 분석기로
+  간다"). 선언적으로 설정되며, 턴 종료 시 자동으로 발화합니다.
 
-A single terrarium freely mixes both. See
-[terrarium](../multi-agent/terrarium.md) and
-[guides/terrariums](../../guides/terrariums.md#output-wiring).
+하나의 테라리움은 둘을 자유롭게 섞습니다.
+[테라리움](../multi-agent/terrarium.md)과
+[guides/terrariums](../../guides/terrariums.md#output-wiring)을 참고하세요.
 
-## Don't be bounded
+## 틀에 갇히지 마라
 
-A standalone creature does not need channels — its tools do not
-`send_message`, its triggers do not listen. A channel is not a
-first-class module in the derivation; it is a convention that the
-framework happens to provide as a primitive because so many multi-
-agent use cases reduce to it.
+독립 실행형 크리처는 채널이 필요 없습니다 — 그 도구는 `send_message`를 하지
+않고, 그 트리거는 듣지 않습니다. 채널은 도출 과정에서 일급 모듈이 아닙니다.
+수많은 멀티 에이전트 활용 사례가 채널로 환원되기 때문에 프레임워크가 마침
+프리미티브로 제공하는 규약일 뿐입니다.
 
-This is the clearest example of "the framework bends its own
-abstractions." A channel lives outside the six-module taxonomy, and
-implementing "agent A tells agent B something" as "tool writes, trigger
-fires" mixes layers on purpose. See [boundaries](../boundaries.md).
+이것은 "프레임워크가 자신의 추상을 굽힌다"의 가장 명확한 예입니다. 채널은 여섯
+모듈 분류 바깥에 존재하며, "에이전트 A가 에이전트 B에게 무언가를 알린다"를
+"도구가 쓰고, 트리거가 발화한다"로 구현하는 것은 의도적으로 계층을 섞는
+것입니다. [경계](../boundaries.md)를 참고하세요.
 
-## See also
+## 함께 보기
 
-- [Tool](tool.md) — the sending half.
-- [Trigger](trigger.md) — the receiving half.
-- [Multi-agent / terrarium](../multi-agent/terrarium.md) — where channels light up as wiring.
-- [Patterns](../patterns.md) — group chat, dead-letter, observer.
+- [도구](tool.md) — 보내는 쪽.
+- [트리거](trigger.md) — 받는 쪽.
+- [멀티 에이전트 / 테라리움](../multi-agent/terrarium.md) — 채널이 와이어링으로
+  살아나는 곳.
+- [패턴](../patterns.md) — 그룹 채팅, 데드레터, 옵저버.
